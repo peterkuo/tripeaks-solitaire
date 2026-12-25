@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-felt="pine">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f4f1e8">
+  <meta name="description" content="TriPeaks Solitaire Classic — clear all three peaks by chaining cards ±1 rank (with A↔K wrap). Guaranteed winning deals, daily QR race, Open TriPeaks & Wild Card variants, Lv.1–6 fair CRN solver hints, 10 combo puzzles, 18 languages, and offline HTML.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="TriPeaks Solitaire Classic">
+  <meta property="og:description" content="Classic TriPeaks Solitaire with ±1 combo streaks, guaranteed winnable deals, daily QR race, unlimited undo/forward, Lv.1–6 fair solver evaluation, Open TriPeaks & Wild Card variants, and pure offline HTML.">
+  <title>TriPeaks Solitaire Classic</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./qr.js"></script>
+  <script defer src="./poker-cards.js"></script>
+  <script defer src="./tripeaks-core.js"></script>
+  <script defer src="./tripeaks-ai.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand-row">
+        <h1 id="appTitle" class="app-title" data-text="appTitle">TriPeaks Solitaire Classic</h1>
+        <span id="modeBadge" class="mode-badge">Deal #1001</span>
+        <span id="version" class="version-tag" dir="ltr">v001 by TaiOne</span>
+      </div>
+      <div class="top-controls">
+        <select id="levelSelect" class="ctrl-select level-select" aria-label="Hint Engine Level"></select>
+        <select id="language" class="ctrl-select lang-select" aria-label="Language"></select>
+        <button id="shareBtn" type="button" class="icon-btn" aria-label="Share" aria-haspopup="dialog" title="Share">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 5l5 5-5 5"/>
+            <path d="M4 19v-3a6 6 0 0 1 6-6h10"/>
+          </svg>
+        </button>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog" title="Help">?</button>
+      </div>
+    </header>
+
+    <!-- Main Dual-Pane Workspace (Desktop single-page; Mobile 3-tab full-screen) -->
+    <main id="workspace" class="workspace" data-tab="table">
+      <!-- Left Column: Felt Card Table -->
+      <section class="pane-table" aria-label="TriPeaks Solitaire card table">
+        <div class="table-felt">
+          <!-- Compact Rule & HUD Strip -->
+          <div class="table-meta-bar">
+            <span id="ruleTag" class="rule-tag">Wrap · Winning · Classic</span>
+            <div class="hud-group" dir="ltr">
+              <span class="hud-pill"><small data-text="leftLabel">Left</small> <strong id="hudLeft">28</strong></span>
+              <span class="hud-pill streak-pill"><small data-text="streakLabel">Streak</small> <strong id="hudStreak">0</strong></span>
+              <span class="hud-pill"><small data-text="movesLabel">Moves</small> <strong id="hudMoves">0</strong></span>
+              <span class="hud-pill"><small data-text="scoreLabel">Score</small> <strong id="hudScore">0</strong></span>
+              <span class="hud-pill"><small data-text="timeLabel">Time</small> <strong id="hudTime">0:00</strong></span>
+            </div>
+          </div>
+
+          <!-- Optional Puzzle Goal Strip -->
+          <div id="puzzleBanner" class="puzzle-banner" hidden>
+            <div class="puzzle-banner-text">
+              <strong id="puzzleBannerTitle"></strong>
+              <span id="puzzleBannerGoal"></span>
+            </div>
+            <button id="puzzleHintBtn" type="button" class="mini-btn" data-text="evalHintBtn">Hint</button>
+          </div>
+
+          <!-- 4-Row 28-Card Three Peaks Stage (10-column precision symmetry) -->
+          <div id="peaksWrap" class="peaks-wrap">
+            <div id="peaksStage" class="peaks-stage" aria-label="Three Peaks tableau cards"></div>
+          </div>
+
+          <!-- Stock / Draw / Waste / Optional Wild Card Dock -->
+          <div id="tripeaksDock" class="tripeaks-dock" aria-label="Stock, waste, and wild card">
+            <div class="dock-cell">
+              <span class="dock-caption" id="stockCaption">Stock (23)</span>
+              <button id="stockBtn" type="button" class="stock-card-btn" aria-label="Draw from stock">
+                <span id="stockCardArt" class="stock-card-art"></span>
+                <span id="stockCountBadge" class="pile-badge">23</span>
+              </button>
+            </div>
+            <div class="dock-cell dock-center-cell">
+              <span class="dock-caption" id="comboCaption" data-text="adjacentHint">±1 Rank</span>
+              <div id="comboBadge" class="combo-pill" aria-live="polite">—</div>
+            </div>
+            <div class="dock-cell">
+              <span class="dock-caption" data-text="wasteLabel">Waste</span>
+              <div id="wasteSlot" class="waste-card-slot" aria-label="Waste top card"></div>
+            </div>
+            <div id="wildCell" class="dock-cell" hidden>
+              <span class="dock-caption" data-text="wildLabel">Wild</span>
+              <button id="wildBtn" type="button" class="wild-btn" aria-pressed="false" aria-label="Wild Card rescue">
+                <span class="wild-star" aria-hidden="true">★</span>
+                <span id="wildBtnText" data-text="wildShort">Wild</span>
+                <span id="wildCountBadge" class="pile-badge">1</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Table Quick Action Dock -->
+          <div class="table-bottom-bar">
+            <button id="tableUndoBtn" type="button" class="felt-btn" data-text="undo">↶ Undo</button>
+            <button id="tableHintBtn" type="button" class="felt-btn" data-text="evalHintBtn">Hint</button>
+            <button id="tableNewBtn" type="button" class="felt-btn" data-text="newRound">↺ New</button>
+            <button id="tableModeBtn" type="button" class="felt-btn mobile-only-btn" data-text="modeMenu">☰ Mode</button>
+          </div>
+
+          <!-- Compact Mobile Live Eval Line -->
+          <div id="mobileEvalBar" class="mobile-eval-bar" hidden></div>
+
+          <!-- Victory / Deadlock Result Overlay -->
+          <div id="roundResult" class="round-result" hidden>
+            <div class="result-card">
+              <h2 id="resultHeadline" class="result-title" data-text="wonTitle">All Peaks Cleared!</h2>
+              <p id="resultSub" class="result-sub"></p>
+              <div class="result-actions">
+                <button id="resultUndoBtn" type="button" class="act-btn" data-text="undo" hidden>↶ Undo</button>
+                <button id="resultNextBtn" type="button" class="act-btn primary" data-text="newRound">↺ New</button>
+                <button id="resultReplayBtn" type="button" class="act-btn" data-text="replayDeal">Replay Deal</button>
+                <button id="resultShareBtn" type="button" class="act-btn" data-text="share">Share</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Toolbar, Stats, Record / Eval Tabs -->
+      <aside id="paneSide" class="pane-side" data-side-tab="record">
+        <!-- Primary Game Toolbar -->
+        <div class="side-toolbar">
+          <div class="undo-group">
+            <button id="undoBtn" type="button" class="tool-btn" data-text="undo">↶ Undo</button>
+            <span class="undo-sep" aria-hidden="true">│</span>
+            <button id="redoBtn" type="button" class="tool-btn" data-text="forward">↷ Forward</button>
+          </div>
+          <button id="evalToggleBtn" type="button" class="tool-btn eval-btn" aria-pressed="false" data-text="evalBtn">◎ Eval</button>
+          <button id="newRoundBtn" type="button" class="tool-btn" data-text="newRound">↺ New</button>
+          <button id="modeBtn" type="button" class="tool-btn" aria-haspopup="dialog" data-text="modeMenu">☰ Mode</button>
+        </div>
+
+        <!-- Cumulative Statistics Card -->
+        <section class="side-card panel-score" aria-label="Statistics">
+          <div class="card-head">
+            <h2 data-text="statsTitle">Statistics</h2>
+            <button id="resetStatsBtn" type="button" class="mini-btn" data-text="resetStats">Reset</button>
+          </div>
+          <div class="stats-grid" dir="ltr">
+            <div class="sb-cell"><span class="sb-name" data-text="statsWins">Wins</span><strong id="statWins" class="sb-val">0</strong></div>
+            <div class="sb-cell"><span class="sb-name" data-text="statsRate">Win Rate</span><strong id="statRate" class="sb-val">0%</strong></div>
+            <div class="sb-cell"><span class="sb-name" data-text="statsBestStreak">Best Chain</span><strong id="statBestStreak" class="sb-val">0</strong></div>
+            <div class="sb-cell"><span class="sb-name" data-text="statsBestScore">Best Score</span><strong id="statBestScore" class="sb-val">—</strong></div>
+          </div>
+          <div id="statsScopeNote" class="score-scope-note"></div>
+        </section>
+
+        <!-- Desktop Side-Pane Tab Bar -->
+        <div class="side-tabs" role="tablist" aria-label="Assistant panels">
+          <button id="sideTabRecord" type="button" class="side-tab-btn active" role="tab" aria-selected="true" data-side-target="record" data-text="tabRecord">Record</button>
+          <button id="sideTabEval" type="button" class="side-tab-btn" role="tab" aria-selected="false" data-side-target="eval" data-text="tabEval">Eval</button>
+        </div>
+
+        <!-- Record & Shortcuts Panel -->
+        <section class="side-card panel-record" aria-label="Move record">
+          <div class="card-head">
+            <h2 data-text="moveRecord">Move Record</h2>
+            <div class="head-actions">
+              <button id="dailyBtn" type="button" class="mini-btn" data-text="dailyBtn">Daily</button>
+              <button id="replayDealBtn" type="button" class="mini-btn" data-text="replayDeal">Replay Deal</button>
+              <button id="ioBtn" type="button" class="mini-btn" aria-haspopup="dialog" data-text="recordIO">Save / Load</button>
+              <button id="puzzleBtn" type="button" class="mini-btn" aria-haspopup="dialog" data-text="puzzles">Puzzles</button>
+            </div>
+          </div>
+          <ol id="moveLog" class="move-log" aria-live="off"></ol>
+        </section>
+
+        <!-- Evaluation & Solver Panel ("◎ Eval") -->
+        <section class="side-card panel-eval" aria-label="Evaluation">
+          <div class="card-head">
+            <h2 data-text="evalTitle">◎ Evaluation</h2>
+            <span id="evalStatusTag" class="status-pill" data-text="evalOff">Off</span>
+          </div>
+          <label class="switch-row eval-solver-row">
+            <input id="allowSolverToggle" type="checkbox">
+            <span data-text="evalSolverToggle">Allow full-deck solver check</span>
+          </label>
+          <div id="evalBody" class="eval-body">
+            <p class="eval-empty" data-text="evalPrompt">Enable “◎ Eval” for top-3 fair hints, longest visible combo chain, deadlock alerts, and one-step auto-play.</p>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <!-- Mobile Bottom 3 Lightweight Tabs (<= 959px) -->
+    <nav class="mobile-tabs" aria-label="View switch">
+      <button id="tabTable" type="button" class="tab-btn active" data-tab-target="table" data-text="tabTable">Table</button>
+      <button id="tabRecord" type="button" class="tab-btn" data-tab-target="record" data-text="tabRecord">Record</button>
+      <button id="tabEval" type="button" class="tab-btn" data-tab-target="eval" data-text="tabEval">Eval</button>
+    </nav>
+  </div>
+
+  <!-- Mode / Rules / Deal Number / Appearance Dialog -->
+  <dialog id="modeDialog" class="modal-dialog wide" aria-labelledby="modeDialogTitle">
+    <div class="dialog-head">
+      <h2 id="modeDialogTitle" data-text="modeMenu">☰ Mode</h2>
+      <button type="button" class="icon-btn dialog-close" data-close="modeDialog" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-scroll">
+      <div class="form-section">
+        <h3 data-text="ruleVariants">Game Rules</h3>
+        <div class="rules-grid">
+          <label class="field-check"><span data-text="ruleDealMode">Deal mode</span>
+            <select id="rDealMode" class="ctrl-select">
+              <option value="winning" data-text="dealWinning">Winning deals (guaranteed)</option>
+              <option value="random" data-text="dealRandom">Pure random shuffle</option>
+            </select>
+          </label>
+          <label class="switch-row"><input id="rWrap" type="checkbox" checked><span data-text="ruleWrap">A ↔ K wrap-around (default ON)</span></label>
+          <label class="switch-row"><input id="rOpen" type="checkbox"><span data-text="ruleOpen">Open TriPeaks (all 28 face-up)</span></label>
+          <label class="switch-row"><input id="rWild" type="checkbox"><span data-text="ruleWild">Wild Card rescue (1 per deal)</span></label>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h3 data-text="dealJumpLabel">Jump to deal #</h3>
+        <div class="deal-jump-row">
+          <input id="dealJumpInput" class="text-input" type="number" min="1" max="999999999" inputmode="numeric" placeholder="1001" aria-label="Deal number">
+          <button id="dealJumpBtn" type="button" class="act-btn" data-text="dealJumpBtn">Go</button>
+          <button id="modeDailyBtn" type="button" class="act-btn" data-text="modeDaily">Daily</button>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h3 data-text="appearance">Appearance</h3>
+        <div class="rules-grid">
+          <label class="field-check"><span data-text="feltTheme">Table felt</span>
+            <select id="feltSelect" class="ctrl-select">
+              <option value="pine" data-text="feltPine">Pine Green</option>
+              <option value="linen" data-text="feltLinen">Warm Linen</option>
+              <option value="navy" data-text="feltNavy">Deep Navy</option>
+              <option value="dark" data-text="feltDark">Low-Glare Dark</option>
+            </select>
+          </label>
+          <label class="switch-row"><input id="fourColorToggle" type="checkbox"><span data-text="fourColor">4-Color suits (colorblind-friendly)</span></label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button id="applyModeBtn" type="button" class="act-btn primary" data-text="applyStart">Apply &amp; Deal</button>
+      <button type="button" class="act-btn" data-close="modeDialog" data-text="cancel">Cancel</button>
+    </div>
+  </dialog>
+
+  <!-- Record Save / Load Dialog (#ioDialog) -->
+  <dialog id="ioDialog" class="modal-dialog wide" aria-labelledby="ioTitle">
+    <div class="dialog-head">
+      <h2 id="ioTitle" data-text="recordIO">Save / Load</h2>
+      <button type="button" class="icon-btn dialog-close" data-close="ioDialog" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-scroll">
+      <p class="hint-note" data-text="ioHint">Copy or download your TRIPEAKS-RECORD text, or paste a saved record below to restore and replay step by step.</p>
+      <textarea id="ioTextarea" class="io-textarea" rows="10" spellcheck="false" aria-label="TriPeaks Solitaire record text"></textarea>
+      <div class="modal-actions wrap">
+        <button id="ioCopyBtn" type="button" class="act-btn" data-text="copy">Copy</button>
+        <button id="ioDownloadBtn" type="button" class="act-btn" data-text="downloadTxt">Download .txt</button>
+        <button id="ioImportBtn" type="button" class="act-btn primary" data-text="loadRecord">Load Pasted Record</button>
+      </div>
+      <div id="ioStatus" class="io-status" role="status"></div>
+    </div>
+  </dialog>
+
+  <!-- 10 Classic Puzzles Dialog -->
+  <dialog id="puzzleDialog" class="modal-dialog wide" aria-labelledby="puzzleDialogTitle">
+    <div class="dialog-head">
+      <h2 id="puzzleDialogTitle" data-text="puzzles">Puzzles</h2>
+      <button type="button" class="icon-btn dialog-close" data-close="puzzleDialog" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-scroll">
+      <div id="puzzleList" class="puzzle-list"></div>
+    </div>
+  </dialog>
+
+  <!-- Standalone Share + QR Dialog (R053) -->
+  <dialog id="shareDialog" class="modal-dialog" aria-labelledby="shareTitle">
+    <div class="dialog-head">
+      <h2 id="shareTitle" data-text="share">Share</h2>
+      <button type="button" class="icon-btn dialog-close" data-close="shareDialog" aria-label="Close">×</button>
+    </div>
+    <div class="share-content">
+      <p id="shareDesc" class="share-desc"></p>
+      <div id="shareQrBox" class="qr-box" aria-label="QR Code"></div>
+      <input id="shareUrlInput" class="text-input share-url" type="text" readonly aria-label="Share link">
+      <div class="modal-actions wrap">
+        <button id="shareCopyLinkBtn" type="button" class="act-btn primary" data-text="copyLink">Copy Link</button>
+        <button id="shareCopyRecordBtn" type="button" class="act-btn" data-text="copyRecord">Copy Record</button>
+        <button id="shareNativeBtn" type="button" class="act-btn" data-text="nativeShare" hidden>System Share</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Help Dialog (?) -->
+  <dialog id="helpDialog" class="modal-dialog wide" aria-labelledby="guide">
+    <div class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="button" class="icon-btn dialog-close" data-close="helpDialog" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-scroll help-body">
+      <section class="help-pref">
+        <h3 data-text="appearance">Appearance</h3>
+        <div class="rules-grid">
+          <label class="field-check"><span data-text="feltTheme">Table felt</span>
+            <select id="helpFeltSelect" class="ctrl-select">
+              <option value="pine" data-text="feltPine">Pine Green</option>
+              <option value="linen" data-text="feltLinen">Warm Linen</option>
+              <option value="navy" data-text="feltNavy">Deep Navy</option>
+              <option value="dark" data-text="feltDark">Low-Glare Dark</option>
+            </select>
+          </label>
+          <label class="switch-row"><input id="helpFourColor" type="checkbox"><span data-text="fourColor">4-Color suits (colorblind-friendly)</span></label>
+        </div>
+      </section>
+
+      <div class="help-sections">
+        <p data-text="helpPlay"></p>
+        <p data-text="helpRules"></p>
+        <p data-text="helpUndo"></p>
+        <p data-text="helpEval"></p>
+        <p data-text="helpShare"></p>
+        <p data-text="helpLeisure"></p>
+      </div>
+
+      <!-- web:install -->
+      <div class="install-block">
+        <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+        <p data-text="browserUpdates"></p>
+        <span id="updateStatus" role="status"></span>
+        <a id="offline" href="./offline.html" download="tripeaks-solitaire.html">
+          <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+        </a>
+        <p data-text="downloadHelp"></p>
+        <details id="versions">
+          <summary data-text="pastTitle">Version history</summary>
+          <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+          <p data-text="pastHint"></p>
+          <p id="versionNotice" role="status" hidden></p>
+          <ul id="pastVersions"></ul>
+          <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+        </details>
+        <h3>iPhone / iPad</h3>
+        <p data-text="installApple"></p>
+        <h3>Android</h3>
+        <p data-text="installAndroid"></p>
+      </div>
+      <!-- /web:install -->
+
+      <footer class="help-footer">
+        <p data-text="author"></p>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+        <a id="moreAppsLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
+        <a id="feedbackLink" class="feedback-link" href="https://peterkuo.github.io/webApps/feedback/?app=tripeaks-solitaire&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report issue / idea / wish</a>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- Fatal Error Escape Hatch -->
+  <div id="fatalOverlay" class="fatal-overlay" hidden role="alert">
+    <div class="curtain-box">
+      <h2 data-text="fatalTitle">Unexpected error</h2>
+      <p id="fatalMsg"></p>
+      <div class="modal-actions">
+        <button id="fatalResetBtn" type="button" class="act-btn primary" data-text="resetAndReload">Reset &amp; Reload</button>
+        <button id="fatalReloadBtn" type="button" class="act-btn" data-text="reloadOnly">Reload</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-shifting Top-Layer Manual Popover Toast -->
+  <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
+</body>
+</html>
