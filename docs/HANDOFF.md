@@ -65,3 +65,9 @@ node ..\webapp-kit\tools\publish-app.mjs tripeaks-solitaire --publish --auto-que
 ## 已知限制與下一步
 - 本次為 `v001` 首版（尚未推送遠端）。
 - 下一步：冷卻期結束後執行上方一鍵補發布指令，驗證正式站與 `webApps` 公開目錄同步、補登 Local 清單，並在未來打磨後依規範執行 5 角色黑盒假人驗貨。
+
+## 補推與公開上架紀錄（2026-12-26）
+- **GitHub 儲存庫**：[peterkuo/tripeaks-solitaire](https://github.com/peterkuo/tripeaks-solitaire)（public，`main`）
+- **正式網址 / Pages**：[https://peterkuo.github.io/tripeaks-solitaire/](https://peterkuo.github.io/tripeaks-solitaire/)（`main` / `/` 已啟用）
+- **交付版本**：`v001`（程式提交 `ed6fe258844b6858589c01bc8c00db395b8c3a5a`，純交接紀錄不升版）
+- **公開目錄佇列**：已投遞進 `webapp-kit` `directory-queue`，待全批補推完成後合批同步至 `webApps`。
