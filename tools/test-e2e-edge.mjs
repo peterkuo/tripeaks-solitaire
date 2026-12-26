@@ -129,18 +129,26 @@ try {
   await desk.client.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await wait(800);
 
-  const dInfo = await desk.client.eval(`({
-    lang: document.documentElement.lang,
-    version: document.getElementById('version')?.textContent,
-    overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
-    hasSide: getComputedStyle(document.querySelector('.pane-side')).display !== 'none',
-    mobileTabsHidden: getComputedStyle(document.querySelector('.mobile-tabs')).display === 'none',
-    cardSvgs: document.querySelectorAll('#peaksStage svg.pcard-svg').length,
-    undoText: document.getElementById('undoBtn')?.textContent,
-    fwdText: document.getElementById('redoBtn')?.textContent,
-    moreAppsHref: document.getElementById('moreAppsLink')?.getAttribute('href'),
-    feedbackHref: document.getElementById('feedbackLink')?.getAttribute('href')
-  })`);
+  const dInfo = await desk.client.eval(`(() => {
+    const tbl = document.querySelector('.pane-table')?.getBoundingClientRect();
+    const topbar = document.querySelector('.topbar')?.getBoundingClientRect();
+    const card0 = document.querySelector('#peaksStage .tp-slot')?.getBoundingClientRect();
+    return {
+      lang: document.documentElement.lang,
+      version: document.getElementById('version')?.textContent,
+      overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+      hasSide: getComputedStyle(document.querySelector('.pane-side')).display !== 'none',
+      mobileTabsHidden: getComputedStyle(document.querySelector('.mobile-tabs')).display === 'none',
+      cardSvgs: document.querySelectorAll('#peaksStage svg.pcard-svg').length,
+      undoText: document.getElementById('undoBtn')?.textContent,
+      fwdText: document.getElementById('redoBtn')?.textContent,
+      moreAppsHref: document.getElementById('moreAppsLink')?.getAttribute('href'),
+      feedbackHref: document.getElementById('feedbackLink')?.getAttribute('href'),
+      tableTop: Math.round(tbl?.top || 999),
+      topbarRightOfTable: Boolean(tbl && topbar && topbar.left >= tbl.right - 2),
+      desktopCardW: Math.round(card0?.width || 0)
+    };
+  })()`);
   assert.equal(dInfo.lang, 'zh-TW');
   assert.match(dInfo.version, /^v\d{3,} by TaiOne$/);
   assert.equal(dInfo.overflow, false, 'Desktop horizontal overflow!');
@@ -152,6 +160,28 @@ try {
   assert.doesNotMatch(dInfo.fwdText, /重做/);
   assert.equal(dInfo.moreAppsHref, 'https://peterkuo.github.io/webApps/');
   assert.match(dInfo.feedbackHref, /^https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=tripeaks-solitaire/);
+  assert.ok(dInfo.tableTop <= 24, `Desktop left table must extend to top (got top=${dInfo.tableTop}px)`);
+  assert.equal(dInfo.topbarRightOfTable, true, 'Desktop topbar must be tucked into right sidebar');
+  assert.ok(dInfo.desktopCardW >= 82, `Desktop cards should scale up to fill table (got ${dInfo.desktopCardW}px)`);
+
+  // Hit-testing regression: ensure empty lower slots NEVER block clicks on the lower half of unlocked upper cards!
+  await desk.client.eval(`window.TriPeaksApp.loadPuzzle('pz10-grand-crown')`);
+  await wait(160);
+  // Play card 10 (unlocks row-1 cards 3 & 4, whose lower halves overlap empty row-2 slots 9, 10, 11)
+  await desk.client.eval(`document.getElementById('tpcard-10').click()`);
+  await wait(120);
+  const hitCheck = await desk.client.eval(`(() => {
+    const btn = document.getElementById('tpcard-3');
+    const r = btn.getBoundingClientRect();
+    const x = r.left + r.width * 0.5;
+    const y = r.top + r.height * 0.82; // lower 82% where empty row-2 slot sits!
+    const hit = document.elementFromPoint(x, y);
+    return { hitId: hit?.id || hit?.closest?.('button')?.id || '', ok: hit === btn || btn.contains(hit) };
+  })()`);
+  assert.equal(hitCheck.ok, true, `Lower half of unlocked upper card tpcard-3 was blocked by ${hitCheck.hitId}!`);
+  // Reload default deal #1001 for subsequent stock/undo/eval checks
+  await desk.client.eval(`window.TriPeaksApp.startDeal(1001)`);
+  await wait(150);
 
   // Draw stock card, undo -> forward symmetry
   await desk.client.eval(`document.getElementById('stockBtn').click()`);

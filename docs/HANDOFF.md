@@ -1,4 +1,4 @@
-# 專案交接 (`tripeaks-solitaire` v001)
+# 專案交接 (`tripeaks-solitaire` v003)
 
 ## 目標與使用情境
 - 撲克牌類家族第 22 款作品「**三峰接龍 (TriPeaks Solitaire Classic)**」，純靜態、零外部依賴、可離線單檔 HTML (`Ctrl+S` / `⌘S`) 與 PWA 主畫面安裝。
@@ -59,7 +59,8 @@ node ..\webapp-kit\tools\publish-app.mjs tripeaks-solitaire --publish --auto-que
 - GoatCounter 端點 `https://taione.goatcounter.com/count` 已配置固定路徑 `/tripeaks-solitaire/`（排除本機、iframe、離線與查詢參數），待正式上線後查證。
 
 ## 已測項目與結果、實機待測項目
-- 已測：Gate 1 差分（84,941 checks）、Gate 2 不變量／10 題庫／140 zero-peek、Gate 3 L1–L6 單調校準（Classic 11.3%→63.7%、Open 11.3%→81.3%、P95 ≤ 2.07ms）、Gate 4 突變測試（12/12 KILLED）、Gate 5 種子／每日／牌譜／篡改防護、Gate 6a `verify.mjs`（16/16）、`stability-lint`（0/0）、`stability-smoke`（5/5）、Gate 6b 無頭 Edge 雙視窗 E2E（desktop 0px, mobile 0px / 10cols=35px / stageR=379 / pz10 ×12 / qr-svg 184×184 / errors=0）。
+- 已測（`v003`）：Gate 6a `verify.mjs`（16/16）、`stability-lint`（0/0）、`stability-smoke`（5/5）、Gate 6b 無頭 Edge 雙視窗 E2E（含上層牌下半部 `elementFromPoint` 命中驗證、桌機左側滿屏大牌桌與頂列縮進右側驗證、手機 `390×844` 0px 溢出、0 errors）。
+- `v003` 修正重點：根治 `.tp-slot` 空槽遮擋上層牌下半部點擊；桌機 `>= 960px` 左側 100% 滿屏大牌桌（頂列縮進右側欄、牌寬上限放寬至 `144px`）；結算彈窗新增 `×` 查看牌面鍵。
 - 實機待測：iPhone Safari / Android Chrome 加入主畫面手動更新、`Ctrl+S` / `⌘S` 離線下載、真實觸控長按與手機橫豎旋轉手感。
 
 ## 已知限制與下一步

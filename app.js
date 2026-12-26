@@ -77,6 +77,7 @@
   let gameRecorded = false;
   let wonRecorded = false;
   let toastTimer = null;
+  let resultDismissed = false;
   const confirmTimers = new Map();
   let peaksInitialized = false;
   const slotRefs = [];
@@ -117,6 +118,7 @@
     roundResult: $('roundResult'),
     resultHeadline: $('resultHeadline'),
     resultSub: $('resultSub'),
+    resultDismissBtn: $('resultDismissBtn'),
     resultUndoBtn: $('resultUndoBtn'),
     resultNextBtn: $('resultNextBtn'),
     resultReplayBtn: $('resultReplayBtn'),
@@ -365,6 +367,7 @@
     hintedIdx = -1;
     hintDraw = false;
     hintWild = false;
+    resultDismissed = false;
   }
 
   function recordAbandonedIfNeeded() {
@@ -603,9 +606,9 @@
     const gap = isNarrow ? 1.5 : 4;
     const maxWByWidth = (availW - gap * 9) / 10;
     // 4 rows overlapping vertically with stepY = 0.52 * cardH -> total height = (1 + 3 * 0.52) * cardH = 2.56 * cardH
-    const overlapRatio = isNarrow ? 0.54 : 0.49;
+    const overlapRatio = isNarrow ? 0.54 : 0.48;
     const maxWByHeight = availH / (1.4285 * (1 + 3 * overlapRatio));
-    const cardW = Math.max(30, Math.min(82, Math.floor(Math.min(maxWByWidth, maxWByHeight) * 10) / 10));
+    const cardW = Math.max(30, Math.min(144, Math.floor(Math.min(maxWByWidth, maxWByHeight) * 10) / 10));
     const cardH = Math.round(cardW * 1.4285);
     const stepY = Math.round(cardH * overlapRatio);
     const stageW = cardW * 10 + gap * 9;
@@ -621,7 +624,7 @@
     el.peaksStage.style.setProperty('--tp-card-w', cardW + 'px');
     el.peaksStage.style.setProperty('--tp-card-h', cardH + 'px');
 
-    const dockW = Math.max(54, Math.min(82, isNarrow ? 60 : Math.round(cardW * 1.05)));
+    const dockW = Math.max(54, Math.min(116, isNarrow ? 60 : Math.round(cardW * 0.96)));
     document.getElementById('tripeaksDock')?.style.setProperty('--dock-card-w', dockW + 'px');
 
     // Reposition existing slots smoothly without re-creating DOM nodes
@@ -724,11 +727,13 @@
       ref.slot.style.top = (row * cachedStepY) + 'px';
 
       if (cardId === -1) {
+        ref.slot.style.zIndex = '0';
         ref.empty.hidden = false;
         ref.btn.hidden = true;
         ref.btn.disabled = true;
         ref.sig = 'empty';
       } else {
+        ref.slot.style.zIndex = String(row * 10 + 1);
         const isFaceUp = Boolean(st.faceUp[idx]);
         const exposed = Core.isExposedIndex(st.tableau, idx);
         const playable = playableSet.has(idx);
@@ -801,7 +806,7 @@
 
     // Victory / Deadlock Overlay
     const stuck = Core.isDeadlock(st);
-    if (st.won) {
+    if (st.won && !resultDismissed) {
       el.roundResult.hidden = false;
       el.resultHeadline.textContent = t('wonTitle');
       const dealLabel = st.mode === 'puzzle'
@@ -811,7 +816,7 @@
         deal: dealLabel, moves: st.moves, streak: st.maxStreak, time: formatTime(elapsedSec), score: st.score
       });
       el.resultUndoBtn.hidden = true;
-    } else if (stuck) {
+    } else if (stuck && !resultDismissed) {
       el.roundResult.hidden = false;
       el.resultHeadline.textContent = t('stuckTitle');
       el.resultSub.textContent = t('stuckSub', { left: rem });
@@ -1125,6 +1130,10 @@
     el.tableModeBtn.addEventListener('click', openModeDialog);
     $('puzzleHintBtn').addEventListener('click', triggerHint);
 
+    el.resultDismissBtn?.addEventListener('click', () => {
+      resultDismissed = true;
+      el.roundResult.hidden = true;
+    });
     el.resultUndoBtn.addEventListener('click', undoMove);
     el.resultNextBtn.addEventListener('click', () => startNewDeal());
     el.resultReplayBtn.addEventListener('click', replayCurrentDeal);
