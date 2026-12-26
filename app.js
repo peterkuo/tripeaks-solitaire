@@ -56,8 +56,8 @@
   const savedStats = storeGet(STORAGE_STATS, {});
   const stats = {
     schemaVersion: 1,
-    wrap: { ...emptyBucket(), ...(savedStats.wrap || {}) },
-    strict: { ...emptyBucket(), ...(savedStats.strict || {}) }
+    wrap: { ...emptyBucket(), ...(savedStats.wrap && typeof savedStats.wrap === 'object' && !Array.isArray(savedStats.wrap) ? savedStats.wrap : {}) },
+    strict: { ...emptyBucket(), ...(savedStats.strict && typeof savedStats.strict === 'object' && !Array.isArray(savedStats.strict) ? savedStats.strict : {}) }
   };
 
   // Live session state
@@ -303,7 +303,8 @@
       }
       historyStates = states;
       historyMoves = snap.moves;
-      historyIdx = Math.max(0, Math.min(states.length - 1, Number(snap.idx) || states.length - 1));
+      const rawIdx = typeof snap.idx === 'number' && Number.isInteger(snap.idx) ? snap.idx : states.length - 1;
+      historyIdx = Math.max(0, Math.min(states.length - 1, rawIdx));
       elapsedSec = Math.max(0, Number(snap.elapsedSec) || 0);
       gameRecorded = Boolean(snap.recorded);
       return true;
@@ -322,6 +323,10 @@
     }, 1000);
   }
   function stopTimer() { if (timerHandle) { clearInterval(timerHandle); timerHandle = null; } }
+  function cleanup() {
+    stopTimer();
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+  }
 
   function clearHints() {
     wildArmed = false;
@@ -1098,10 +1103,12 @@
     $('ioCopyBtn').addEventListener('click', () => copyText($('ioTextarea').value));
     $('ioDownloadBtn').addEventListener('click', () => {
       const blob = new Blob([$('ioTextarea').value], { type: 'text/plain;charset=utf-8' });
+      const blobUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.setAttribute('href', URL.createObjectURL(blob));
+      a.setAttribute('href', blobUrl);
       a.download = `tripeaks-deal-${curState().seed}.txt`;
       a.click();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
     });
     $('ioImportBtn').addEventListener('click', () => {
       try {
@@ -1110,8 +1117,11 @@
         historyMoves = res.states.slice(1).map(s => s.lastMove);
         historyIdx = res.states.length - 1;
         elapsedSec = res.elapsedSec;
+        gameRecorded = Boolean(res.states[res.states.length - 1]?.won);
         clearHints();
         lastEval = null;
+        startTimer();
+        saveSessionSnapshot();
         $('ioStatus').textContent = t('recordLoaded');
         $('ioStatus').style.color = '#1f6440';
         renderAll();
@@ -1136,11 +1146,13 @@
 
     document.addEventListener('keydown', e => {
       if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+      if (document.querySelector('dialog[open]')) return;
       if (e.key === '?' && !e.ctrlKey && !e.metaKey) $('helpDialog').showModal();
       else if (e.key === 'z' && (e.ctrlKey || e.metaKey) && !e.shiftKey) { e.preventDefault(); undoMove(); }
       else if ((e.key === 'y' && (e.ctrlKey || e.metaKey)) || (e.key === 'z' && (e.ctrlKey || e.metaKey) && e.shiftKey)) { e.preventDefault(); forwardMove(); }
       else if (e.key === ' ') { e.preventDefault(); handleDraw(); }
     });
+    window.addEventListener('pagehide', cleanup);
 
     window.addEventListener('resize', () => {
       const prevCompact = isCompactCards;

@@ -3210,15 +3210,18 @@ if (typeof module !== 'undefined' && module.exports) {
       maxStreak: st.maxStreak,
       score: st.score,
       won: st.won,
-      lastMove: st.lastMove ? { ...st.lastMove } : null
+      lastMove: st.lastMove
+        ? { ...st.lastMove, unlocked: Array.isArray(st.lastMove.unlocked) ? st.lastMove.unlocked.slice() : [] }
+        : null
     };
   }
 
   // Strict Fair-AI Visibility Mask:
   // Unflipped face-down tableau cards & all remaining stock cards are replaced with sentinel -2
-  // so no AI or fair evaluator can ever peek at hidden ranks or suits!
+  // and seed is cleared to 0 so no AI or fair evaluator can ever peek at hidden ranks, suits, or RNG order!
   function getVisibleState(st) {
     const s = cloneState(st);
+    s.seed = 0;
     for (let i = 0; i < 28; i++) {
       if (s.tableau[i] >= 0 && !s.faceUp[i]) {
         s.tableau[i] = -2;
@@ -3260,7 +3263,7 @@ if (typeof module !== 'undefined' && module.exports) {
   function isLegalMove(st, mv) {
     if (!mv || typeof mv !== 'object' || st.won) return false;
     if (mv.type === 'play') {
-      const idx = Number(mv.idx);
+      const idx = mv.idx;
       if (!Number.isInteger(idx) || idx < 0 || idx > 27) return false;
       const c = st.tableau[idx];
       const top = wasteTop(st);
@@ -3268,7 +3271,7 @@ if (typeof module !== 'undefined' && module.exports) {
     }
     if (mv.type === 'wild') {
       if (!st.rules.wild || st.wildsLeft <= 0) return false;
-      const idx = Number(mv.idx);
+      const idx = mv.idx;
       if (!Number.isInteger(idx) || idx < 0 || idx > 27) return false;
       return st.tableau[idx] >= 0 && isExposedIndex(st.tableau, idx);
     }
@@ -3397,12 +3400,16 @@ if (typeof module !== 'undefined' && module.exports) {
   function tokenToMove(tok) {
     if (tok === 'd') return { type: 'draw' };
     if (tok.startsWith('p:')) {
-      const idx = Number(tok.slice(2));
-      return Number.isInteger(idx) && idx >= 0 && idx <= 27 ? { type: 'play', idx } : null;
+      const rest = tok.slice(2);
+      if (!/^\d{1,2}$/.test(rest)) return null;
+      const idx = Number(rest);
+      return idx >= 0 && idx <= 27 ? { type: 'play', idx } : null;
     }
     if (tok.startsWith('w:')) {
-      const idx = Number(tok.slice(2));
-      return Number.isInteger(idx) && idx >= 0 && idx <= 27 ? { type: 'wild', idx } : null;
+      const rest = tok.slice(2);
+      if (!/^\d{1,2}$/.test(rest)) return null;
+      const idx = Number(rest);
+      return idx >= 0 && idx <= 27 ? { type: 'wild', idx } : null;
     }
     return null;
   }
@@ -3879,9 +3886,12 @@ if (typeof module !== 'undefined' && module.exports) {
 
     // Level 1: Beginner — sometimes misses an available play and draws too early, random pick among plays
     if (lv === 1) {
-      const scored = allMoves.filter(m => m.type !== 'wild').map(mv => {
-        const base = mv.type === 'play' ? 58 : 42;
-        return { move: mv, score: base + (rng() - 0.5) * 60, reason: mv.type === 'draw' ? 'reason_draw' : 'reason_play', chainLen: mv.type === 'play' ? 1 : 0 };
+      const nonWild = allMoves.filter(m => m.type !== 'wild');
+      const pool = nonWild.length ? nonWild : allMoves;
+      const scored = pool.map(mv => {
+        const base = mv.type === 'play' ? 58 : (mv.type === 'wild' ? 50 : 42);
+        const reason = mv.type === 'wild' ? 'reason_wild' : (mv.type === 'draw' ? 'reason_draw' : 'reason_play');
+        return { move: mv, score: base + (rng() - 0.5) * 60, reason, chainLen: mv.type === 'draw' ? 0 : 1 };
       });
       scored.sort((a, b) => b.score - a.score);
       return { ranked: scored, solverStatus, vis };
@@ -3889,9 +3899,12 @@ if (typeof module !== 'undefined' && module.exports) {
 
     // Level 2: Novice — never draws when a play exists, picks arbitrarily among playable cards
     if (lv === 2) {
-      const scored = allMoves.filter(m => m.type !== 'wild').map(mv => {
-        const base = mv.type === 'play' ? 100 : 10;
-        return { move: mv, score: base + (rng() - 0.5) * 35, reason: mv.type === 'draw' ? 'reason_draw' : 'reason_play', chainLen: mv.type === 'play' ? 1 : 0 };
+      const nonWild = allMoves.filter(m => m.type !== 'wild');
+      const pool = nonWild.length ? nonWild : allMoves;
+      const scored = pool.map(mv => {
+        const base = mv.type === 'play' ? 100 : (mv.type === 'wild' ? 50 : 10);
+        const reason = mv.type === 'wild' ? 'reason_wild' : (mv.type === 'draw' ? 'reason_draw' : 'reason_play');
+        return { move: mv, score: base + (rng() - 0.5) * 35, reason, chainLen: mv.type === 'draw' ? 0 : 1 };
       });
       scored.sort((a, b) => b.score - a.score);
       return { ranked: scored, solverStatus, vis };
@@ -4287,8 +4300,8 @@ if (typeof module !== 'undefined' && module.exports) {
   const savedStats = storeGet(STORAGE_STATS, {});
   const stats = {
     schemaVersion: 1,
-    wrap: { ...emptyBucket(), ...(savedStats.wrap || {}) },
-    strict: { ...emptyBucket(), ...(savedStats.strict || {}) }
+    wrap: { ...emptyBucket(), ...(savedStats.wrap && typeof savedStats.wrap === 'object' && !Array.isArray(savedStats.wrap) ? savedStats.wrap : {}) },
+    strict: { ...emptyBucket(), ...(savedStats.strict && typeof savedStats.strict === 'object' && !Array.isArray(savedStats.strict) ? savedStats.strict : {}) }
   };
 
   // Live session state
@@ -4534,7 +4547,8 @@ if (typeof module !== 'undefined' && module.exports) {
       }
       historyStates = states;
       historyMoves = snap.moves;
-      historyIdx = Math.max(0, Math.min(states.length - 1, Number(snap.idx) || states.length - 1));
+      const rawIdx = typeof snap.idx === 'number' && Number.isInteger(snap.idx) ? snap.idx : states.length - 1;
+      historyIdx = Math.max(0, Math.min(states.length - 1, rawIdx));
       elapsedSec = Math.max(0, Number(snap.elapsedSec) || 0);
       gameRecorded = Boolean(snap.recorded);
       return true;
@@ -4553,6 +4567,10 @@ if (typeof module !== 'undefined' && module.exports) {
     }, 1000);
   }
   function stopTimer() { if (timerHandle) { clearInterval(timerHandle); timerHandle = null; } }
+  function cleanup() {
+    stopTimer();
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+  }
 
   function clearHints() {
     wildArmed = false;
@@ -5329,10 +5347,12 @@ if (typeof module !== 'undefined' && module.exports) {
     $('ioCopyBtn').addEventListener('click', () => copyText($('ioTextarea').value));
     $('ioDownloadBtn').addEventListener('click', () => {
       const blob = new Blob([$('ioTextarea').value], { type: 'text/plain;charset=utf-8' });
+      const blobUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.setAttribute('href', URL.createObjectURL(blob));
+      a.setAttribute('href', blobUrl);
       a.download = `tripeaks-deal-${curState().seed}.txt`;
       a.click();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
     });
     $('ioImportBtn').addEventListener('click', () => {
       try {
@@ -5341,8 +5361,11 @@ if (typeof module !== 'undefined' && module.exports) {
         historyMoves = res.states.slice(1).map(s => s.lastMove);
         historyIdx = res.states.length - 1;
         elapsedSec = res.elapsedSec;
+        gameRecorded = Boolean(res.states[res.states.length - 1]?.won);
         clearHints();
         lastEval = null;
+        startTimer();
+        saveSessionSnapshot();
         $('ioStatus').textContent = t('recordLoaded');
         $('ioStatus').style.color = '#1f6440';
         renderAll();
@@ -5367,11 +5390,13 @@ if (typeof module !== 'undefined' && module.exports) {
 
     document.addEventListener('keydown', e => {
       if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+      if (document.querySelector('dialog[open]')) return;
       if (e.key === '?' && !e.ctrlKey && !e.metaKey) $('helpDialog').showModal();
       else if (e.key === 'z' && (e.ctrlKey || e.metaKey) && !e.shiftKey) { e.preventDefault(); undoMove(); }
       else if ((e.key === 'y' && (e.ctrlKey || e.metaKey)) || (e.key === 'z' && (e.ctrlKey || e.metaKey) && e.shiftKey)) { e.preventDefault(); forwardMove(); }
       else if (e.key === ' ') { e.preventDefault(); handleDraw(); }
     });
+    window.addEventListener('pagehide', cleanup);
 
     window.addEventListener('resize', () => {
       const prevCompact = isCompactCards;

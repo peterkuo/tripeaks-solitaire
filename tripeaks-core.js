@@ -561,15 +561,18 @@
       maxStreak: st.maxStreak,
       score: st.score,
       won: st.won,
-      lastMove: st.lastMove ? { ...st.lastMove } : null
+      lastMove: st.lastMove
+        ? { ...st.lastMove, unlocked: Array.isArray(st.lastMove.unlocked) ? st.lastMove.unlocked.slice() : [] }
+        : null
     };
   }
 
   // Strict Fair-AI Visibility Mask:
   // Unflipped face-down tableau cards & all remaining stock cards are replaced with sentinel -2
-  // so no AI or fair evaluator can ever peek at hidden ranks or suits!
+  // and seed is cleared to 0 so no AI or fair evaluator can ever peek at hidden ranks, suits, or RNG order!
   function getVisibleState(st) {
     const s = cloneState(st);
+    s.seed = 0;
     for (let i = 0; i < 28; i++) {
       if (s.tableau[i] >= 0 && !s.faceUp[i]) {
         s.tableau[i] = -2;
@@ -611,7 +614,7 @@
   function isLegalMove(st, mv) {
     if (!mv || typeof mv !== 'object' || st.won) return false;
     if (mv.type === 'play') {
-      const idx = Number(mv.idx);
+      const idx = mv.idx;
       if (!Number.isInteger(idx) || idx < 0 || idx > 27) return false;
       const c = st.tableau[idx];
       const top = wasteTop(st);
@@ -619,7 +622,7 @@
     }
     if (mv.type === 'wild') {
       if (!st.rules.wild || st.wildsLeft <= 0) return false;
-      const idx = Number(mv.idx);
+      const idx = mv.idx;
       if (!Number.isInteger(idx) || idx < 0 || idx > 27) return false;
       return st.tableau[idx] >= 0 && isExposedIndex(st.tableau, idx);
     }
@@ -748,12 +751,16 @@
   function tokenToMove(tok) {
     if (tok === 'd') return { type: 'draw' };
     if (tok.startsWith('p:')) {
-      const idx = Number(tok.slice(2));
-      return Number.isInteger(idx) && idx >= 0 && idx <= 27 ? { type: 'play', idx } : null;
+      const rest = tok.slice(2);
+      if (!/^\d{1,2}$/.test(rest)) return null;
+      const idx = Number(rest);
+      return idx >= 0 && idx <= 27 ? { type: 'play', idx } : null;
     }
     if (tok.startsWith('w:')) {
-      const idx = Number(tok.slice(2));
-      return Number.isInteger(idx) && idx >= 0 && idx <= 27 ? { type: 'wild', idx } : null;
+      const rest = tok.slice(2);
+      if (!/^\d{1,2}$/.test(rest)) return null;
+      const idx = Number(rest);
+      return idx >= 0 && idx <= 27 ? { type: 'wild', idx } : null;
     }
     return null;
   }

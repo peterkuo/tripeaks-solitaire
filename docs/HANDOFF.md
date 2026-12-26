@@ -71,3 +71,29 @@ node ..\webapp-kit\tools\publish-app.mjs tripeaks-solitaire --publish --auto-que
 - **正式網址 / Pages**：[https://peterkuo.github.io/tripeaks-solitaire/](https://peterkuo.github.io/tripeaks-solitaire/)（`main` / `/` 已啟用）
 - **交付版本**：`v001`（程式提交 `ed6fe258844b6858589c01bc8c00db395b8c3a5a`，純交接紀錄不升版）
 - **公開目錄佇列**：已投遞進 `webapp-kit` `directory-queue`，待全批補推完成後合批同步至 `webApps`。
+
+## 七點式 QA 審查與千局無頭壓測驗收（2026-12-26）
+- **單人紙牌範圍**：略過多人 P2P 項目；以 `tools/state-test.mjs` 包裝真實 `TriPeaksCore` / `TriPeaksAI` 執行千局壓測（含 10% 重複 `reqId` 冪等、10% 舊 `seq` 丟棄、5% 重連 `controllerEpoch` 切換、每 5 步 JSON 往返與資訊隔離、52 張牌守恆與每 100 局記憶體檢查）。
+- **最小局部 Diff 修復（8 項缺陷 + 2 項防呆硬化）**：
+  1. `tripeaks-core.js` `getVisibleState`：清零 `s.seed = 0`（封堵以種子還原暗牌／牌庫順序之側通道）。
+  2. `tripeaks-core.js` `isLegalMove`：改為嚴格 `Number.isInteger(mv.idx)`，阻斷 `null`/`false`/`''`/`[]` 轉 `0` 穿透誤打峰頂 `0`。
+  3. `tripeaks-core.js` `tokenToMove`：新增 `/^\d{1,2}$/` 檢查，阻斷 `p:`/`w:`/`p: `/`p:1e1` 穿透為 `0`。
+  4. `tripeaks-core.js` `cloneState`：複製 `lastMove.unlocked` 陣列，防止跨快照共享可變陣列引用（防呆硬化）。
+  5. `tripeaks-ai.js` `rankMovesFair`：L1/L2 在僅剩萬用牌可用時改回退至萬用救命步（避免非死局誤回 `null`）。
+  6. `app.js` `restoreSessionSnapshot`：修復 `Number(snap.idx) || states.length - 1` 將合法 `historyIdx = 0` 當 falsy 跳回末步。
+  7. `app.js` `ioImportBtn`：匯入牌局時同步重設 `gameRecorded = Boolean(last?.won)`、重啟計時器並呼叫 `saveSessionSnapshot()`。
+  8. `app.js` `keydown`：加入 `document.querySelector('dialog[open]')` 防護，避免對話框開啟時按 `?` 重呼 `showModal()` 拋 `InvalidStateError` 觸發當機遮罩，或按 `Space`/`Ctrl+Z` 穿透背景偷抽牌悔棋。
+  9. `app.js` 資源清理：新增集中式 `cleanup()`（清 `timerHandle` / `toastTimer`）綁定 `pagehide`，並於 `ioDownloadBtn` 釋放 Blob ObjectURL。
+  10. `app.js` `savedStats`：展開 `wrap`/`strict` bucket 前確認為非陣列物件（防呆硬化）。
+- **驗證結果（全部 0 error）**：
+  - `node tools/offline.mjs`：已重建 `offline.html`
+  - `node tools/state-test.mjs`：`PASS: [tripeaks-solitaire] 1000 games, 0 errors`
+  - `node --test tools/verify.mjs`：16/16 pass
+  - `node ../webapp-kit/tools/stability-lint.mjs tripeaks-solitaire`：0 error(s), 0 warn(s)
+  - `node tools/test-differential.mjs`：84,941 checks, 0 mismatches
+  - `node tools/test-properties.mjs`：10/10 puzzles, 25 winning seeds, undo symmetry, 140 zero-peek checks OK
+  - `node tools/test-mutation.mjs`：12/12 KILLED (100%)
+  - `node tools/test-record-share.mjs`：OK
+  - `node tools/calibrate-levels.mjs --deals 80`：Classic 11.3%→63.7%、Open 11.3%→81.3%、P95 ≤ 2.34ms、0 illegal
+  - `node tools/test-e2e-edge.mjs`：desktop 0px / mobile 0px / errors=0
+- `[KNOWN_BUGS_CANDIDATE]` [對話框開啟時全域快捷鍵穿透與重呼 showModal 當機] 全域 `keydown` 快捷鍵未先檢查 `document.querySelector('dialog[open]')`，開著對話框時按 `?` 重呼 `.showModal()` 會拋 `InvalidStateError` 觸發全域錯誤遮罩，按 `Space`/`Ctrl+Z` 會穿透背景偷操作 -> 全域快捷鍵入口必先檢查是否已有 `<dialog open>` 開啟，有則直接忽略。

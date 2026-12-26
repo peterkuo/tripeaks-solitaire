@@ -290,9 +290,12 @@
 
     // Level 1: Beginner — sometimes misses an available play and draws too early, random pick among plays
     if (lv === 1) {
-      const scored = allMoves.filter(m => m.type !== 'wild').map(mv => {
-        const base = mv.type === 'play' ? 58 : 42;
-        return { move: mv, score: base + (rng() - 0.5) * 60, reason: mv.type === 'draw' ? 'reason_draw' : 'reason_play', chainLen: mv.type === 'play' ? 1 : 0 };
+      const nonWild = allMoves.filter(m => m.type !== 'wild');
+      const pool = nonWild.length ? nonWild : allMoves;
+      const scored = pool.map(mv => {
+        const base = mv.type === 'play' ? 58 : (mv.type === 'wild' ? 50 : 42);
+        const reason = mv.type === 'wild' ? 'reason_wild' : (mv.type === 'draw' ? 'reason_draw' : 'reason_play');
+        return { move: mv, score: base + (rng() - 0.5) * 60, reason, chainLen: mv.type === 'draw' ? 0 : 1 };
       });
       scored.sort((a, b) => b.score - a.score);
       return { ranked: scored, solverStatus, vis };
@@ -300,9 +303,12 @@
 
     // Level 2: Novice — never draws when a play exists, picks arbitrarily among playable cards
     if (lv === 2) {
-      const scored = allMoves.filter(m => m.type !== 'wild').map(mv => {
-        const base = mv.type === 'play' ? 100 : 10;
-        return { move: mv, score: base + (rng() - 0.5) * 35, reason: mv.type === 'draw' ? 'reason_draw' : 'reason_play', chainLen: mv.type === 'play' ? 1 : 0 };
+      const nonWild = allMoves.filter(m => m.type !== 'wild');
+      const pool = nonWild.length ? nonWild : allMoves;
+      const scored = pool.map(mv => {
+        const base = mv.type === 'play' ? 100 : (mv.type === 'wild' ? 50 : 10);
+        const reason = mv.type === 'wild' ? 'reason_wild' : (mv.type === 'draw' ? 'reason_draw' : 'reason_play');
+        return { move: mv, score: base + (rng() - 0.5) * 35, reason, chainLen: mv.type === 'draw' ? 0 : 1 };
       });
       scored.sort((a, b) => b.score - a.score);
       return { ranked: scored, solverStatus, vis };
