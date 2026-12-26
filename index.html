@@ -33,11 +33,10 @@
     <header class="topbar">
       <div class="brand-row">
         <h1 id="appTitle" class="app-title" data-text="appTitle">TriPeaks Solitaire Classic</h1>
-        <span id="modeBadge" class="mode-badge">Deal #1001</span>
-        <span id="version" class="version-tag" dir="ltr">v001 by TaiOne</span>
+        <button id="modeBadge" type="button" class="mode-badge" aria-haspopup="dialog">Deal #1001 ▾</button>
+        <span id="version" class="version-tag" dir="ltr">v002 by TaiOne</span>
       </div>
       <div class="top-controls">
-        <select id="levelSelect" class="ctrl-select level-select" aria-label="Hint Engine Level"></select>
         <select id="language" class="ctrl-select lang-select" aria-label="Language"></select>
         <button id="shareBtn" type="button" class="icon-btn" aria-label="Share" aria-haspopup="dialog" title="Share">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -59,7 +58,6 @@
             <span id="ruleTag" class="rule-tag">Wrap · Winning · Classic</span>
             <div class="hud-group" dir="ltr">
               <span class="hud-pill"><small data-text="leftLabel">Left</small> <strong id="hudLeft">28</strong></span>
-              <span class="hud-pill streak-pill"><small data-text="streakLabel">Streak</small> <strong id="hudStreak">0</strong></span>
               <span class="hud-pill"><small data-text="movesLabel">Moves</small> <strong id="hudMoves">0</strong></span>
               <span class="hud-pill"><small data-text="scoreLabel">Score</small> <strong id="hudScore">0</strong></span>
               <span class="hud-pill"><small data-text="timeLabel">Time</small> <strong id="hudTime">0:00</strong></span>
@@ -143,6 +141,7 @@
             <span class="undo-sep" aria-hidden="true">│</span>
             <button id="redoBtn" type="button" class="tool-btn" data-text="forward">↷ Forward</button>
           </div>
+          <button id="sideHintBtn" type="button" class="tool-btn" data-text="evalHintBtn">Hint</button>
           <button id="evalToggleBtn" type="button" class="tool-btn eval-btn" aria-pressed="false" data-text="evalBtn">◎ Eval</button>
           <button id="newRoundBtn" type="button" class="tool-btn" data-text="newRound">↺ New</button>
           <button id="modeBtn" type="button" class="tool-btn" aria-haspopup="dialog" data-text="modeMenu">☰ Mode</button>
@@ -174,10 +173,8 @@
           <div class="card-head">
             <h2 data-text="moveRecord">Move Record</h2>
             <div class="head-actions">
-              <button id="dailyBtn" type="button" class="mini-btn" data-text="dailyBtn">Daily</button>
               <button id="replayDealBtn" type="button" class="mini-btn" data-text="replayDeal">Replay Deal</button>
               <button id="ioBtn" type="button" class="mini-btn" aria-haspopup="dialog" data-text="recordIO">Save / Load</button>
-              <button id="puzzleBtn" type="button" class="mini-btn" aria-haspopup="dialog" data-text="puzzles">Puzzles</button>
             </div>
           </div>
           <ol id="moveLog" class="move-log" aria-live="off"></ol>
@@ -189,10 +186,16 @@
             <h2 data-text="evalTitle">◎ Evaluation</h2>
             <span id="evalStatusTag" class="status-pill" data-text="evalOff">Off</span>
           </div>
-          <label class="switch-row eval-solver-row">
-            <input id="allowSolverToggle" type="checkbox">
-            <span data-text="evalSolverToggle">Allow full-deck solver check</span>
-          </label>
+          <div class="eval-controls-row">
+            <label class="eval-level-field">
+              <span data-text="levelLabel">Hint Engine Level</span>
+              <select id="levelSelect" class="ctrl-select level-select" aria-label="Hint Engine Level"></select>
+            </label>
+            <label class="switch-row eval-solver-row">
+              <input id="allowSolverToggle" type="checkbox">
+              <span data-text="evalSolverToggle">Allow full-deck solver check</span>
+            </label>
+          </div>
           <div id="evalBody" class="eval-body">
             <p class="eval-empty" data-text="evalPrompt">Enable “◎ Eval” for top-3 fair hints, longest visible combo chain, deadlock alerts, and one-step auto-play.</p>
           </div>
@@ -216,6 +219,14 @@
     </div>
     <div class="dialog-scroll">
       <div class="form-section">
+        <h3 data-text="quickModes">Quick Modes</h3>
+        <div class="quick-modes-row">
+          <button id="dailyBtn" type="button" class="act-btn" data-text="dailyBtn">Daily</button>
+          <button id="puzzleBtn" type="button" class="act-btn" aria-haspopup="dialog" data-text="puzzles">Puzzles</button>
+        </div>
+      </div>
+
+      <div class="form-section">
         <h3 data-text="ruleVariants">Game Rules</h3>
         <div class="rules-grid">
           <label class="field-check"><span data-text="ruleDealMode">Deal mode</span>
@@ -235,22 +246,6 @@
         <div class="deal-jump-row">
           <input id="dealJumpInput" class="text-input" type="number" min="1" max="999999999" inputmode="numeric" placeholder="1001" aria-label="Deal number">
           <button id="dealJumpBtn" type="button" class="act-btn" data-text="dealJumpBtn">Go</button>
-          <button id="modeDailyBtn" type="button" class="act-btn" data-text="modeDaily">Daily</button>
-        </div>
-      </div>
-
-      <div class="form-section">
-        <h3 data-text="appearance">Appearance</h3>
-        <div class="rules-grid">
-          <label class="field-check"><span data-text="feltTheme">Table felt</span>
-            <select id="feltSelect" class="ctrl-select">
-              <option value="pine" data-text="feltPine">Pine Green</option>
-              <option value="linen" data-text="feltLinen">Warm Linen</option>
-              <option value="navy" data-text="feltNavy">Deep Navy</option>
-              <option value="dark" data-text="feltDark">Low-Glare Dark</option>
-            </select>
-          </label>
-          <label class="switch-row"><input id="fourColorToggle" type="checkbox"><span data-text="fourColor">4-Color suits (colorblind-friendly)</span></label>
         </div>
       </div>
     </div>
@@ -300,7 +295,8 @@
       <div id="shareQrBox" class="qr-box" aria-label="QR Code"></div>
       <input id="shareUrlInput" class="text-input share-url" type="text" readonly aria-label="Share link">
       <div class="modal-actions wrap">
-        <button id="shareCopyLinkBtn" type="button" class="act-btn primary" data-text="copyLink">Copy Link</button>
+        <button id="shareCopyResultBtn" type="button" class="act-btn primary" data-text="copyResult">Copy Result</button>
+        <button id="shareCopyLinkBtn" type="button" class="act-btn" data-text="copyLink">Copy Link</button>
         <button id="shareCopyRecordBtn" type="button" class="act-btn" data-text="copyRecord">Copy Record</button>
         <button id="shareNativeBtn" type="button" class="act-btn" data-text="nativeShare" hidden>System Share</button>
       </div>
@@ -366,7 +362,7 @@
         <p data-text="author"></p>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
         <a id="moreAppsLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
-        <a id="feedbackLink" class="feedback-link" href="https://peterkuo.github.io/webApps/feedback/?app=tripeaks-solitaire&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report issue / idea / wish</a>
+        <a id="feedbackLink" class="feedback-link" href="https://peterkuo.github.io/webApps/feedback/?app=tripeaks-solitaire&amp;v=v002&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report issue / idea / wish</a>
       </footer>
     </div>
   </dialog>

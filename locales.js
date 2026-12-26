@@ -182,7 +182,13 @@ const messages = {
     "moreApps": "Explore other apps by TaiOne ↗",
     "fatalTitle": "Unexpected error",
     "resetAndReload": "Reset & Reload",
-    "reloadOnly": "Reload"
+    "reloadOnly": "Reload",
+    "quickModes": "Quick Modes",
+    "confirmNewRound": "Confirm New?",
+    "confirmResetStats": "Confirm Reset?",
+    "copyResult": "Copy Result",
+    "shareResultWon": "TriPeaks {deal} ({rule}) · Max chain ×{streak} · Score {score} · Cleared in {moves} moves — Race this deal:",
+    "shareResultProgress": "TriPeaks {deal} ({rule}) · Best chain ×{streak} · Score {score} — Try this deal:"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -365,7 +371,13 @@ const messages = {
     "moreApps": "查看 TaiOne 的其他應用程式 ↗",
     "fatalTitle": "發生非預期錯誤",
     "resetAndReload": "重設設定並重新載入",
-    "reloadOnly": "重新載入"
+    "reloadOnly": "重新載入",
+    "quickModes": "快速模式",
+    "confirmNewRound": "再按確認新局",
+    "confirmResetStats": "確認清除？",
+    "copyResult": "複製戰報",
+    "shareResultWon": "三峰接龍 {deal}（{rule}）｜最高連擊 ×{streak}｜{score} 分｜{moves} 步清台 — 來挑戰這副牌：",
+    "shareResultProgress": "三峰接龍 {deal}（{rule}）｜最高連擊 ×{streak}｜{score} 分 — 來挑戰這副牌："
   },
   "zh-CN": {
     "name": "简体中文",
@@ -548,7 +560,13 @@ const messages = {
     "moreApps": "查看 TaiOne 的其他应用 ↗",
     "fatalTitle": "发生非预期错误",
     "resetAndReload": "重设设置并重新加载",
-    "reloadOnly": "重新加载"
+    "reloadOnly": "重新加载",
+    "quickModes": "快速模式",
+    "confirmNewRound": "再按确认新局",
+    "confirmResetStats": "确认清除？",
+    "copyResult": "复制战报",
+    "shareResultWon": "三峰接龙 {deal}（{rule}）｜最高连击 ×{streak}｜{score} 分｜{moves} 步清台 — 来挑战这副牌：",
+    "shareResultProgress": "三峰接龙 {deal}（{rule}）｜最高连击 ×{streak}｜{score} 分 — 来挑战这副牌："
   }
 };
 

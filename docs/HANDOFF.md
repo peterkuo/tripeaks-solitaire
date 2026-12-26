@@ -97,3 +97,13 @@ node ..\webapp-kit\tools\publish-app.mjs tripeaks-solitaire --publish --auto-que
   - `node tools/calibrate-levels.mjs --deals 80`：Classic 11.3%→63.7%、Open 11.3%→81.3%、P95 ≤ 2.34ms、0 illegal
   - `node tools/test-e2e-edge.mjs`：desktop 0px / mobile 0px / errors=0
 - `[KNOWN_BUGS_CANDIDATE]` [對話框開啟時全域快捷鍵穿透與重呼 showModal 當機] 全域 `keydown` 快捷鍵未先檢查 `document.querySelector('dialog[open]')`，開著對話框時按 `?` 重呼 `.showModal()` 會拋 `InvalidStateError` 觸發全域錯誤遮罩，按 `Space`/`Ctrl+Z` 會穿透背景偷操作 -> 全域快捷鍵入口必先檢查是否已有 `<dialog open>` 開啟，有則直接忽略。
+
+## `docs/REVIEW.md` 關鍵 Bug 與 Top 3 修繕紀錄（`v002`，2026-12-26）
+- **版本更新**：`v001` → `v002`（`version.js`、`index.html`、`offline.html` 同步重建）。
+- **修繕項目**：
+  1. **修復 `Win Rate` 假 100% 統計 & 游標落地**：`app.js` 補上死局（`Core.isDeadlock`）與局中棄局（新局／重玩／每日／跳局號／切規則）的 `b.played++` 結算，並區分 `gameRecorded` / `wonRecorded` 確保悔棋救回獲勝時不重複計局數；`dealCursor` 改存於 `prefs` 避免重整重複從 `#1002` 循環。
+  2. **修正 `◎ 評估` 勝率預估**：`tripeaks-ai.js` 的 `fastRolloutEV` 回傳真實模擬勝率 `winRate`，`analyzePosition()` 在 Lv.5–6 直接採用 Fair CRN Rollout 模擬勝率，且全明牌零未知資訊時以 `solveExact` 給出精確 0%/100%，消除死局前夕誤報 76% 的問題。
+  3. **消除重複按鈕與重組入口**：桌機 `>= 960px` 隱藏重複的 `.table-bottom-bar` 並將 `提示` 併入右側 `.side-toolbar`；頂部 `#levelSelect` 移入 `◎ 評估` 面板；頂部 `#modeBadge` 改為可點擊模式切換器；`每日` 與 `經典殘局` 從 `Move Record` 移至 `☰ 模式` 頂部「快速模式」區並移除 `#modeDialog` 重複外觀選項；牌桌頂部移除重複的連擊膠囊；匯入牌譜成功後自動關閉視窗。
+  4. **熱區 ≥44px、防誤觸（R099）與原地更新 DOM**：`.icon-btn` 與手機 `.felt-btn` 升至 `44px`；局中按 `↺ 新局` 與統計 `清除` 改為 2.8 秒雙態二次確認；28 個卡槽改為原地更新 DOM 保留焦點，可出牌／提示外框改為貼合無印松木絨布的暖象牙金亮邊。
+  5. **戰績戰報分享文 & 每日獨立必解池**：分享視窗新增 `#shareCopyResultBtn`（「複製戰報」，18 語系同步補齊）；`tripeaks-core.js` 新增獨立的 `DAILY_WINNING_SEEDS_WRAP` (40) / `DAILY_WINNING_SEEDS_STRICT` (30) 每日專用種子池，徹底消除與一般編號局 `#1001..#1127` 撞池。
+- **驗證結果（全綠）**：`tools/offline.mjs` 重建成功、`verify.mjs` 16/16、`test-properties.mjs` OK（140 zero-peek）、`test-record-share.mjs` OK、`test-mutation.mjs` 12/12 KILLED、`state-test.mjs` 1000 games 0 errors、`stability-lint` 0 error / 0 warn、`stability-smoke` 5/5 gates、`test-e2e-edge.mjs` desktop/mobile 0px overflow & 0 errors。

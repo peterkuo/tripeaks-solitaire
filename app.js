@@ -47,6 +47,7 @@
     felt: ['pine', 'linen', 'navy', 'dark'].includes(savedPrefs.felt) ? savedPrefs.felt : 'pine',
     fourColor: Boolean(savedPrefs.fourColor),
     level: Math.max(1, Math.min(6, Math.round(Number(savedPrefs.level) || 6))),
+    dealCursor: Math.max(0, Math.floor(Number(savedPrefs.dealCursor) || 0)),
     rules: Core.normalizeRules(savedPrefs.rules || Core.DEFAULT_RULES)
   };
 
@@ -74,8 +75,11 @@
   let elapsedSec = 0;
   let timerHandle = null;
   let gameRecorded = false;
-  let dealCursor = 0;
+  let wonRecorded = false;
   let toastTimer = null;
+  const confirmTimers = new Map();
+  let peaksInitialized = false;
+  const slotRefs = [];
 
   const $ = id => document.getElementById(id);
   const el = {
@@ -87,7 +91,6 @@
     language: $('language'),
     ruleTag: $('ruleTag'),
     hudLeft: $('hudLeft'),
-    hudStreak: $('hudStreak'),
     hudMoves: $('hudMoves'),
     hudScore: $('hudScore'),
     hudTime: $('hudTime'),
@@ -120,6 +123,7 @@
     resultShareBtn: $('resultShareBtn'),
     undoBtn: $('undoBtn'),
     redoBtn: $('redoBtn'),
+    sideHintBtn: $('sideHintBtn'),
     evalToggleBtn: $('evalToggleBtn'),
     newRoundBtn: $('newRoundBtn'),
     modeBtn: $('modeBtn'),
@@ -257,8 +261,8 @@
 
   function applyAppearance() {
     document.documentElement.dataset.felt = prefs.felt;
-    for (const id of ['feltSelect', 'helpFeltSelect']) if ($(id)) $(id).value = prefs.felt;
-    for (const id of ['fourColorToggle', 'helpFourColor']) if ($(id)) $(id).checked = prefs.fourColor;
+    if ($('helpFeltSelect')) $('helpFeltSelect').value = prefs.felt;
+    if ($('helpFourColor')) $('helpFourColor').checked = prefs.fourColor;
   }
 
   function savePrefs() { storeSet(STORAGE_PREFS, prefs); }
@@ -275,7 +279,8 @@
       moves: historyMoves,
       idx: historyIdx,
       elapsedSec,
-      recorded: gameRecorded
+      recorded: gameRecorded,
+      wonRecorded
     });
   }
 
@@ -307,6 +312,7 @@
       historyIdx = Math.max(0, Math.min(states.length - 1, rawIdx));
       elapsedSec = Math.max(0, Number(snap.elapsedSec) || 0);
       gameRecorded = Boolean(snap.recorded);
+      wonRecorded = Boolean(snap.wonRecorded || (snap.recorded && states[historyIdx]?.won));
       return true;
     } catch {
       return false;
@@ -323,8 +329,34 @@
     }, 1000);
   }
   function stopTimer() { if (timerHandle) { clearInterval(timerHandle); timerHandle = null; } }
+  function disarmConfirm(btn) {
+    if (!btn) return;
+    const entry = confirmTimers.get(btn);
+    if (entry) {
+      clearTimeout(entry.timer);
+      confirmTimers.delete(btn);
+      btn.classList.remove('confirm-arm');
+      if (entry.origKey) btn.textContent = t(entry.origKey);
+    }
+  }
+  function disarmAllConfirms() {
+    for (const btn of [...confirmTimers.keys()]) disarmConfirm(btn);
+  }
+  function armOrRunConfirm(btn, confirmKey, origKey, onConfirm) {
+    if (confirmTimers.has(btn)) {
+      disarmConfirm(btn);
+      onConfirm();
+      return;
+    }
+    btn.classList.add('confirm-arm');
+    btn.textContent = t(confirmKey);
+    showToast(t(confirmKey));
+    const timer = setTimeout(() => disarmConfirm(btn), 2800);
+    confirmTimers.set(btn, { timer, origKey });
+  }
   function cleanup() {
     stopTimer();
+    disarmAllConfirms();
     if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
   }
 
@@ -335,7 +367,18 @@
     hintWild = false;
   }
 
+  function recordAbandonedIfNeeded() {
+    const st = curState();
+    if (!st || gameRecorded || st.mode === 'puzzle' || st.moves <= 0 || st.won) return;
+    gameRecorded = true;
+    const b = st.rules.wrap ? stats.wrap : stats.strict;
+    b.played++;
+    if (st.maxStreak > b.bestStreak) b.bestStreak = st.maxStreak;
+    storeSet(STORAGE_STATS, stats);
+  }
+
   function startGame(opts) {
+    disarmAllConfirms();
     clearHints();
     const init = Core.createGame(opts);
     historyStates = [init];
@@ -343,6 +386,7 @@
     historyIdx = 0;
     elapsedSec = 0;
     gameRecorded = false;
+    wonRecorded = false;
     lastEval = null;
     startTimer();
     saveSessionSnapshot();
@@ -350,28 +394,46 @@
   }
 
   function startNewDeal(customSeed) {
+    recordAbandonedIfNeeded();
     const r = Core.normalizeRules(prefs.rules);
     if (customSeed != null) { startGame({ seed: customSeed, rules: r }); return; }
     if (r.dealMode === 'winning') {
       const pool = r.wrap ? Core.WINNING_SEEDS_WRAP : Core.WINNING_SEEDS_STRICT;
-      dealCursor = (dealCursor + 1) % pool.length;
-      startGame({ seed: pool[dealCursor], rules: r });
+      prefs.dealCursor = (prefs.dealCursor + 1) % pool.length;
+      savePrefs();
+      startGame({ seed: pool[prefs.dealCursor], rules: r });
     } else {
       startGame({ seed: Math.floor(Math.random() * 899999) + 10000, rules: r });
     }
   }
 
-  function startDaily() { startGame({ dailyKey: Core.dailyKeyFromDate(new Date()), rules: prefs.rules }); }
+  function requestNewDeal(btn) {
+    const st = curState();
+    if (st && st.moves > 0 && !st.won && !Core.isDeadlock(st)) {
+      armOrRunConfirm(btn, 'confirmNewRound', 'newRound', () => startNewDeal());
+    } else {
+      disarmAllConfirms();
+      startNewDeal();
+    }
+  }
+
+  function startDaily() {
+    recordAbandonedIfNeeded();
+    startGame({ dailyKey: Core.dailyKeyFromDate(new Date()), rules: prefs.rules });
+  }
 
   function replayCurrentDeal() {
     const init = historyStates[0];
     if (!init) return;
+    recordAbandonedIfNeeded();
+    disarmAllConfirms();
     clearHints();
     historyStates = [Core.cloneState(init)];
     historyMoves = [];
     historyIdx = 0;
     elapsedSec = 0;
     gameRecorded = false;
+    wonRecorded = false;
     lastEval = null;
     startTimer();
     saveSessionSnapshot();
@@ -379,15 +441,25 @@
   }
 
   function recordOutcomeIfFinished(st) {
-    if (gameRecorded || st.mode === 'puzzle') return;
+    if (!st || st.mode === 'puzzle') return;
+    const b = st.rules.wrap ? stats.wrap : stats.strict;
     if (st.won) {
+      if (!gameRecorded) {
+        gameRecorded = true;
+        b.played++;
+      }
+      if (!wonRecorded) {
+        wonRecorded = true;
+        b.wins++;
+        if (st.maxStreak > b.bestStreak) b.bestStreak = st.maxStreak;
+        if (b.bestScore === null || st.score > b.bestScore) b.bestScore = st.score;
+        if (b.bestMoves === null || st.moves < b.bestMoves) b.bestMoves = st.moves;
+        storeSet(STORAGE_STATS, stats);
+      }
+    } else if (Core.isDeadlock(st) && st.moves > 0 && !gameRecorded) {
       gameRecorded = true;
-      const b = st.rules.wrap ? stats.wrap : stats.strict;
       b.played++;
-      b.wins++;
       if (st.maxStreak > b.bestStreak) b.bestStreak = st.maxStreak;
-      if (b.bestScore === null || st.score > b.bestScore) b.bestScore = st.score;
-      if (b.bestMoves === null || st.moves < b.bestMoves) b.bestMoves = st.moves;
       storeSet(STORAGE_STATS, stats);
     }
   }
@@ -573,12 +645,48 @@
     el.evalStatusTag.textContent = evalEnabled ? t('evalOn') : t('evalOff');
     el.evalStatusTag.classList.toggle('on', evalEnabled);
     if (!st) return;
-    el.tableHintBtn.disabled = st.won || Core.isDeadlock(st);
+    const hintDisabled = st.won || Core.isDeadlock(st);
+    el.tableHintBtn.disabled = hintDisabled;
+    if (el.sideHintBtn) el.sideHintBtn.disabled = hintDisabled;
+  }
+
+  function ensurePeaksDOM() {
+    if (peaksInitialized) return;
+    peaksInitialized = true;
+    const frag = document.createDocumentFragment();
+    const ruler = document.createElement('div');
+    ruler.className = 'tp-ruler';
+    for (let i = 0; i < 10; i++) ruler.append(document.createElement('span'));
+    frag.append(ruler);
+
+    for (let idx = 0; idx < 28; idx++) {
+      const row = Core.ROW_OF[idx];
+      const slot = document.createElement('div');
+      slot.className = 'tp-slot';
+      slot.dataset.idx = String(idx);
+      slot.style.zIndex = String(row * 10 + 1);
+
+      const empty = document.createElement('div');
+      empty.className = 'tp-slot-empty';
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'tpcard-' + idx;
+      btn.dataset.idx = String(idx);
+      btn.className = 'tp-card-btn';
+      btn.addEventListener('click', () => handleTableauClick(idx));
+
+      slot.append(empty, btn);
+      frag.append(slot);
+      slotRefs[idx] = { slot, empty, btn, sig: '' };
+    }
+    el.peaksStage.replaceChildren(frag);
   }
 
   function renderTableOnly() {
     const st = curState();
     if (!st) return;
+    ensurePeaksDOM();
     renderActionButtons();
     // Measure geometry before choosing compact vs standard SVG rendering
     updatePeaksGeometry();
@@ -587,13 +695,12 @@
     const playableSet = new Set(Core.getPlayableIndices(st));
 
     // Top badges & HUD
-    if (st.mode === 'puzzle') el.modeBadge.textContent = t('modePuzzle');
-    else if (st.mode === 'daily') el.modeBadge.textContent = `${t('modeDaily')} ${st.dailyKey}`;
-    else el.modeBadge.textContent = t('modeDeal', { n: st.seed });
+    if (st.mode === 'puzzle') el.modeBadge.textContent = `${t('modePuzzle')} ▾`;
+    else if (st.mode === 'daily') el.modeBadge.textContent = `${t('modeDaily')} ${st.dailyKey} ▾`;
+    else el.modeBadge.textContent = `${t('modeDeal', { n: st.seed })} ▾`;
 
     el.ruleTag.textContent = ruleSummaryText(st.rules);
     el.hudLeft.textContent = String(rem);
-    el.hudStreak.textContent = String(st.streak);
     el.hudMoves.textContent = String(st.moves);
     el.hudScore.textContent = String(st.score === 0 ? 0 : st.score);
     el.hudTime.textContent = formatTime(elapsedSec);
@@ -607,28 +714,20 @@
       el.puzzleBanner.hidden = true;
     }
 
-    // Build 28-card TriPeaks stage with 10-column CSS ruler ensuring strict 0px overflow
-    const frag = document.createDocumentFragment();
-    const ruler = document.createElement('div');
-    ruler.className = 'tp-ruler';
-    for (let i = 0; i < 10; i++) ruler.append(document.createElement('span'));
-    frag.append(ruler);
-
+    // Update 28-card TriPeaks slots in-place (preserves DOM stability and keyboard focus)
     for (let idx = 0; idx < 28; idx++) {
       const row = Core.ROW_OF[idx];
       const col = Core.COL_OF[idx];
       const cardId = st.tableau[idx];
-      const slot = document.createElement('div');
-      slot.className = 'tp-slot';
-      slot.dataset.idx = String(idx);
-      slot.style.left = (col * (cachedCardW + cachedGap)) + 'px';
-      slot.style.top = (row * cachedStepY) + 'px';
-      slot.style.zIndex = String(row * 10 + 1);
+      const ref = slotRefs[idx];
+      ref.slot.style.left = (col * (cachedCardW + cachedGap)) + 'px';
+      ref.slot.style.top = (row * cachedStepY) + 'px';
 
       if (cardId === -1) {
-        const empty = document.createElement('div');
-        empty.className = 'tp-slot-empty';
-        slot.append(empty);
+        ref.empty.hidden = false;
+        ref.btn.hidden = true;
+        ref.btn.disabled = true;
+        ref.sig = 'empty';
       } else {
         const isFaceUp = Boolean(st.faceUp[idx]);
         const exposed = Core.isExposedIndex(st.tableau, idx);
@@ -636,37 +735,33 @@
         const canWildHit = wildArmed && st.rules.wild && st.wildsLeft > 0 && exposed;
         const isHinted = hintedIdx === idx;
 
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.id = 'tpcard-' + idx;
-        btn.dataset.idx = String(idx);
-        btn.className = 'tp-card-btn';
-        if (!isFaceUp) btn.classList.add('facedown');
-        else if (!exposed) btn.classList.add('locked-open');
-        else btn.classList.add('exposed');
-        if (playable) btn.classList.add('playable');
-        if (canWildHit) btn.classList.add('wild-target');
-        if (isHinted) btn.classList.add('hinted');
+        ref.empty.hidden = true;
+        ref.btn.hidden = false;
+        ref.btn.className = 'tp-card-btn' +
+          (!isFaceUp ? ' facedown' : (!exposed ? ' locked-open' : ' exposed')) +
+          (playable ? ' playable' : '') +
+          (canWildHit ? ' wild-target' : '') +
+          (isHinted ? ' hinted' : '');
 
-        btn.disabled = st.won || (!playable && !canWildHit);
-        btn.setAttribute('aria-label', isFaceUp ? Cards.cardLabel(cardId) : 'Face-down card');
-        btn.innerHTML = isFaceUp
-          ? Cards.renderCardSVG(cardId, {
-              fourColor: prefs.fourColor,
-              compact: isCompactCards,
-              playable,
-              hinted: isHinted
-            })
-          : Cards.renderCardSVG(-1, { faceDown: true });
+        ref.btn.disabled = st.won || (!playable && !canWildHit);
+        ref.btn.setAttribute('aria-label', isFaceUp ? Cards.cardLabel(cardId) : 'Face-down card');
 
-        if (!st.won && (playable || canWildHit)) {
-          btn.addEventListener('click', () => handleTableauClick(idx));
+        const sig = isFaceUp
+          ? `${cardId}|${prefs.fourColor ? 1 : 0}|${isCompactCards ? 1 : 0}|${playable ? 1 : 0}|${isHinted ? 1 : 0}`
+          : 'back';
+        if (ref.sig !== sig) {
+          ref.sig = sig;
+          ref.btn.innerHTML = isFaceUp
+            ? Cards.renderCardSVG(cardId, {
+                fourColor: prefs.fourColor,
+                compact: isCompactCards,
+                playable,
+                hinted: isHinted
+              })
+            : Cards.renderCardSVG(-1, { faceDown: true });
         }
-        slot.append(btn);
       }
-      frag.append(slot);
     }
-    el.peaksStage.replaceChildren(frag);
 
     // Dock: Stock pile
     el.stockCaption.textContent = t('stockCaption', { n: st.stock.length });
@@ -885,8 +980,6 @@
     $('rWrap').checked = Boolean(r.wrap);
     $('rOpen').checked = Boolean(r.open);
     $('rWild').checked = Boolean(r.wild);
-    $('feltSelect').value = prefs.felt;
-    $('fourColorToggle').checked = prefs.fourColor;
     $('dealJumpInput').value = String(curState()?.seed || 1001);
     $('modeDialog').showModal();
   }
@@ -896,6 +989,18 @@
       ? location.origin + location.pathname
       : DEFAULT_ENTRY_URL;
     return `${base}?lang=${encodeURIComponent(currentLang())}${Core.buildShareHash(st)}`;
+  }
+
+  function buildShareResultText(st) {
+    const shareUrl = buildShareUrlForState(st);
+    const dealLabel = st.mode === 'puzzle'
+      ? (Core.findPuzzle(st.puzzleId) ? t(Core.findPuzzle(st.puzzleId).titleKey) : st.puzzleId)
+      : (st.mode === 'daily' ? `${t('modeDaily')} ${st.dailyKey}` : `#${st.seed}`);
+    const rule = st.rules.wrap ? t('tagWrap') : t('tagStrict');
+    const summary = st.won
+      ? t('shareResultWon', { deal: dealLabel, rule, streak: st.maxStreak, score: st.score, moves: st.moves })
+      : t('shareResultProgress', { deal: dealLabel, rule, streak: st.maxStreak, score: st.score });
+    return `${summary}\n${shareUrl}`;
   }
 
   function openShareDialog(customState) {
@@ -1011,11 +1116,12 @@
       $('helpDialog').showModal();
     });
 
+    el.modeBadge.addEventListener('click', openModeDialog);
     el.stockBtn.addEventListener('click', handleDraw);
     el.wildBtn.addEventListener('click', handleWildToggle);
     el.tableUndoBtn.addEventListener('click', undoMove);
     el.tableHintBtn.addEventListener('click', triggerHint);
-    el.tableNewBtn.addEventListener('click', () => startNewDeal());
+    el.tableNewBtn.addEventListener('click', () => requestNewDeal(el.tableNewBtn));
     el.tableModeBtn.addEventListener('click', openModeDialog);
     $('puzzleHintBtn').addEventListener('click', triggerHint);
 
@@ -1026,6 +1132,7 @@
 
     el.undoBtn.addEventListener('click', undoMove);
     el.redoBtn.addEventListener('click', forwardMove);
+    if (el.sideHintBtn) el.sideHintBtn.addEventListener('click', triggerHint);
     el.evalToggleBtn.addEventListener('click', () => {
       evalEnabled = !evalEnabled;
       lastEval = null;
@@ -1033,22 +1140,31 @@
       renderActionButtons();
       if (evalEnabled) switchViewTab('eval');
     });
-    el.newRoundBtn.addEventListener('click', () => startNewDeal());
+    el.newRoundBtn.addEventListener('click', () => requestNewDeal(el.newRoundBtn));
     el.modeBtn.addEventListener('click', openModeDialog);
 
     [el.sideTabRecord, el.sideTabEval].forEach(b => b.addEventListener('click', () => switchViewTab(b.dataset.sideTarget)));
     [el.tabTable, el.tabRecord, el.tabEval].forEach(b => b.addEventListener('click', () => switchViewTab(b.dataset.tabTarget)));
 
-    $('dailyBtn').addEventListener('click', startDaily);
+    $('dailyBtn').addEventListener('click', () => {
+      if ($('modeDialog')?.open) $('modeDialog').close();
+      startDaily();
+      switchViewTab('table');
+    });
     $('replayDealBtn').addEventListener('click', replayCurrentDeal);
     $('ioBtn').addEventListener('click', openIODialog);
-    $('puzzleBtn').addEventListener('click', openPuzzleDialog);
+    $('puzzleBtn').addEventListener('click', () => {
+      if ($('modeDialog')?.open) $('modeDialog').close();
+      openPuzzleDialog();
+    });
     el.resetStatsBtn.addEventListener('click', () => {
-      stats.wrap = emptyBucket();
-      stats.strict = emptyBucket();
-      storeSet(STORAGE_STATS, stats);
-      renderStats();
-      showToast(t('statsResetDone'));
+      armOrRunConfirm(el.resetStatsBtn, 'confirmResetStats', 'resetStats', () => {
+        stats.wrap = emptyBucket();
+        stats.strict = emptyBucket();
+        storeSet(STORAGE_STATS, stats);
+        renderStats();
+        showToast(t('statsResetDone'));
+      });
     });
 
     el.allowSolverToggle.addEventListener('change', () => {
@@ -1064,10 +1180,7 @@
         open: $('rOpen').checked,
         wild: $('rWild').checked
       });
-      prefs.felt = $('feltSelect').value;
-      prefs.fourColor = $('fourColorToggle').checked;
       savePrefs();
-      applyAppearance();
       $('modeDialog').close();
       startNewDeal();
     });
@@ -1081,11 +1194,8 @@
       });
       savePrefs();
       $('modeDialog').close();
+      recordAbandonedIfNeeded();
       startGame({ seed: n, rules: prefs.rules });
-    });
-    $('modeDailyBtn').addEventListener('click', () => {
-      $('modeDialog').close();
-      startDaily();
     });
 
     $('helpFeltSelect').addEventListener('change', () => {
@@ -1113,11 +1223,13 @@
     $('ioImportBtn').addEventListener('click', () => {
       try {
         const res = Core.importRecord($('ioTextarea').value);
+        const last = res.states[res.states.length - 1];
         historyStates = res.states;
         historyMoves = res.states.slice(1).map(s => s.lastMove);
         historyIdx = res.states.length - 1;
         elapsedSec = res.elapsedSec;
-        gameRecorded = Boolean(res.states[res.states.length - 1]?.won);
+        gameRecorded = Boolean(last?.won || (last && Core.isDeadlock(last)));
+        wonRecorded = Boolean(last?.won);
         clearHints();
         lastEval = null;
         startTimer();
@@ -1125,6 +1237,7 @@
         $('ioStatus').textContent = t('recordLoaded');
         $('ioStatus').style.color = '#1f6440';
         renderAll();
+        $('ioDialog').close();
         showToast(t('recordLoaded'));
       } catch (err) {
         $('ioStatus').textContent = t('recordError', { err: err.message });
@@ -1132,6 +1245,7 @@
       }
     });
 
+    $('shareCopyResultBtn').addEventListener('click', () => copyText(buildShareResultText(curState())));
     $('shareCopyLinkBtn').addEventListener('click', () => copyText($('shareUrlInput').value));
     $('shareCopyRecordBtn').addEventListener('click', () => {
       const rec = Core.exportRecord(historyStates[0], historyMoves.slice(0, historyIdx), {
@@ -1141,7 +1255,7 @@
     });
     $('shareNativeBtn').addEventListener('click', () => {
       if (!navigator.share) return;
-      navigator.share({ title: t('appTitle'), url: $('shareUrlInput').value }).catch(() => {});
+      navigator.share({ title: t('appTitle'), text: buildShareResultText(curState()), url: $('shareUrlInput').value }).catch(() => {});
     });
 
     document.addEventListener('keydown', e => {

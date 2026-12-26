@@ -386,9 +386,10 @@
     }
 
     function fastRolloutEV(candidateMove) {
-      if (!crnWorlds || !crnWorlds.length) return 0;
+      if (!crnWorlds || !crnWorlds.length) return { ev: 0, winRate: null };
       const wrap = vis.rules.wrap;
       let totalVal = 0;
+      let wins = 0;
       for (let w = 0; w < crnWorlds.length; w++) {
         const world = crnWorlds[w];
         const tab = world.tableau.slice();
@@ -481,18 +482,23 @@
           }
         }
         const won = rem === 0;
-        if (won) score += 15 + stock.length * 5;
+        if (won) {
+          wins++;
+          score += 15 + stock.length * 5;
+        }
         totalVal += (won ? 1000 : 0) + (28 - rem) * 18 + score * 2.2 + maxStreak * 6;
       }
-      return totalVal / crnWorlds.length;
+      return { ev: totalVal / crnWorlds.length, winRate: wins / crnWorlds.length };
     }
 
     for (const mv of normalPlays) {
       const res = longestVisibleChain(vis, mv, maxDepth, nodeBudget, lv);
       let sc = res.score;
+      let simWinRate = null;
       if (lv >= 5 && crnWorlds) {
-        const ev = fastRolloutEV(mv);
-        sc = ev * 10 + res.len * 18 + (res.unlocks * 12) + (mv.idx < 3 ? 40 : 0);
+        const ro = fastRolloutEV(mv);
+        simWinRate = ro.winRate;
+        sc = ro.ev * 10 + res.len * 18 + (res.unlocks * 12) + (mv.idx < 3 ? 40 : 0);
         if (res.score >= 900000) sc += 900000;
       }
       let reason = 'reason_play';
@@ -500,16 +506,21 @@
       else if (mv.idx < 3) reason = 'reason_peak';
       else if (res.len >= 3) reason = 'reason_chain';
       else if (res.unlocks > 0) reason = 'reason_unlock';
-      scored.push({ move: mv, score: sc, reason, chainLen: res.len });
+      scored.push({ move: mv, score: sc, reason, chainLen: res.len, simWinRate });
     }
 
     if (drawMove) {
       let dScore = normalPlays.length ? 10 : 90;
-      if (lv >= 5 && crnWorlds && normalPlays.length > 0) {
-        // Fair CRN also evaluates whether drawing deliberately preserves bridges (prefers playing unless strongly advantageous)
-        dScore = fastRolloutEV(drawMove) * 10 - (lv >= 6 ? 220 : 280);
+      let simWinRate = null;
+      if (lv >= 5 && crnWorlds) {
+        const ro = fastRolloutEV(drawMove);
+        simWinRate = ro.winRate;
+        if (normalPlays.length > 0) {
+          // Fair CRN also evaluates whether drawing deliberately preserves bridges (prefers playing unless strongly advantageous)
+          dScore = ro.ev * 10 - (lv >= 6 ? 220 : 280);
+        }
       }
-      scored.push({ move: drawMove, score: dScore, reason: 'reason_draw', chainLen: 0 });
+      scored.push({ move: drawMove, score: dScore, reason: 'reason_draw', chainLen: 0, simWinRate });
     }
 
     // Evaluate Wild Card rescues strictly when wildsLeft > 0 (prefer saving it until no normal plays,
@@ -524,7 +535,8 @@
         if (usableNow || winNow) {
           const wScore = winNow ? 950000 : (usableNow ? 100 + res.score : -100);
           if (!bestWild || wScore > bestWild.score) {
-            bestWild = { move: wm, score: wScore, reason: winNow ? 'reason_win' : 'reason_wild', chainLen: res.len };
+            const simWinRate = (lv >= 5 && crnWorlds) ? fastRolloutEV(wm).winRate : (winNow ? 1 : null);
+            bestWild = { move: wm, score: wScore, reason: winNow ? 'reason_win' : 'reason_wild', chainLen: res.len, simWinRate };
           }
         }
       }
@@ -532,7 +544,8 @@
     }
 
     scored.sort((a, b) => b.score - a.score);
-    return { ranked: scored, solverStatus, vis };
+    const crnWinRate = (scored.length && typeof scored[0].simWinRate === 'number') ? scored[0].simWinRate : null;
+    return { ranked: scored, solverStatus, vis, crnWinRate };
   }
 
   function chooseMove(state, level, opts) {
@@ -555,15 +568,21 @@
     }
 
     const vis = Core.getVisibleState(state);
+    const anyHidden = vis.tableau.some(c => c === -2) || vis.stock.some(c => c === -2);
     let solverStatus = null;
     let solverMoves = null;
     if (allowSolver) {
       const sol = solveExact(state, { maxNodes: o.maxNodes || 16000, maxMs: 550 });
       solverStatus = sol.status;
       if (sol.status === 'winnable' && sol.moves.length) solverMoves = sol.moves;
+    } else if (!anyHidden) {
+      // All cards are genuinely visible (zero hidden info): exact solve is 100% fair and eliminates false probabilities!
+      const sol = solveExact(vis, { maxNodes: 8000, maxMs: 220 });
+      solverStatus = sol.status;
+      if (sol.status === 'winnable' && sol.moves.length) solverMoves = sol.moves;
     }
 
-    const { ranked, solverStatus: fairSol } = rankMovesFair(state, lv, { solverNodes: 8000 });
+    const { ranked, solverStatus: fairSol, crnWinRate } = rankMovesFair(state, lv, { solverNodes: 8000 });
     if (!solverStatus && fairSol) solverStatus = fairSol;
 
     let recommendations;
@@ -582,11 +601,14 @@
     let winnableProb;
     if (solverStatus === 'winnable') winnableProb = 100;
     else if (solverStatus === 'unwinnable' || Core.isDeadlock(state)) winnableProb = 0;
-    else {
-      const progress = (28 - rem) / 28;
+    else if (typeof crnWinRate === 'number') {
+      // Use real Fair CRN Rollout win rate instead of a misleading linear formula
+      winnableProb = Math.max(0, Math.min(100, Math.round(crnWinRate * 100)));
+    } else {
       const stockRatio = state.stock.length / 23;
-      const raw = 25 + progress * 45 + stockRatio * 20 + Math.min(longestChain, 5) * 4 + (state.rules.wild && state.wildsLeft > 0 ? 12 : 0) + (state.rules.wrap ? 5 : -8);
-      winnableProb = Math.max(5, Math.min(96, Math.round(raw)));
+      const playFactor = Math.min(playableCount, 4) * 7 + Math.min(longestChain, 5) * 5;
+      const raw = 12 + stockRatio * 42 + playFactor + (state.rules.wild && state.wildsLeft > 0 ? 12 : 0) + (state.rules.wrap ? 5 : -8);
+      winnableProb = Math.max(2, Math.min(92, Math.round(raw)));
     }
 
     return {
