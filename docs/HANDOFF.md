@@ -108,3 +108,11 @@ node ..\webapp-kit\tools\publish-app.mjs tripeaks-solitaire --publish --auto-que
   4. **熱區 ≥44px、防誤觸（R099）與原地更新 DOM**：`.icon-btn` 與手機 `.felt-btn` 升至 `44px`；局中按 `↺ 新局` 與統計 `清除` 改為 2.8 秒雙態二次確認；28 個卡槽改為原地更新 DOM 保留焦點，可出牌／提示外框改為貼合無印松木絨布的暖象牙金亮邊。
   5. **戰績戰報分享文 & 每日獨立必解池**：分享視窗新增 `#shareCopyResultBtn`（「複製戰報」，18 語系同步補齊）；`tripeaks-core.js` 新增獨立的 `DAILY_WINNING_SEEDS_WRAP` (40) / `DAILY_WINNING_SEEDS_STRICT` (30) 每日專用種子池，徹底消除與一般編號局 `#1001..#1127` 撞池。
 - **驗證結果（全綠）**：`tools/offline.mjs` 重建成功、`verify.mjs` 16/16、`test-properties.mjs` OK（140 zero-peek）、`test-record-share.mjs` OK、`test-mutation.mjs` 12/12 KILLED、`state-test.mjs` 1000 games 0 errors、`stability-lint` 0 error / 0 warn、`stability-smoke` 5/5 gates、`test-e2e-edge.mjs` desktop/mobile 0px overflow & 0 errors。
+
+## Wave 2 撲克規範收官對齊（`v004`，2026-12-27）
+- **定位**：純單人接龍（不加 P2P 連線大廳或多人側欄）。
+- **版本更新**：`v003` → `v004`（`version.js`、`index.html`、`offline.html` 同步重建）。
+- **對齊項目**：
+  1. **R163 護眼綠絨桌校準色票**：新增 6 組校準色票（暖松綠／羊皮紙／苔蘚／石板／深松夜／胡桃暗色）與自訂色選擇器（含深色 CSS token 化與對比安全色彩推導，偏好持久化），同步補齊 18 語系文案。
+  2. **R100 / R168 / R095 / R105 / R115 / R154**：語系選單移入 `#helpDialog`、`#helpDialog` 置於最前、`t()` 補空字串回退、`.app-toast` 改頂部置中預設隱藏（保留 `.show`）、全域 `dialog[open]` 判斷對齊多對話框、`test-e2e-edge.mjs` 補齊 `Browser.setDownloadBehavior: { behavior: 'deny' }` 與 R100/R163/R168 斷言。
+- **驗證結果（全綠）**：`node tools/offline.mjs` OK、`verify.mjs` 16/16、`test-differential.mjs`（84,941 checks, 0 mismatches）、`test-properties.mjs` OK（140 zero-peek）、`test-record-share.mjs` OK、`test-e2e-edge.mjs`（desktop/mobile 0px, errors=0）、`stability-lint` 0 error / 0 warn、`stability-smoke` 8/8 gates。

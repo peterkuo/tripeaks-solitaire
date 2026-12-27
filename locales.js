@@ -117,6 +117,14 @@ const messages = {
     "dealJumpLabel": "Jump to deal #",
     "dealJumpBtn": "Go",
     "appearance": "Appearance",
+    "shellTheme": "Background & panel eye-care tint",
+    "shellWarm": "Warm Cream",
+    "shellParchment": "Soft Parchment",
+    "shellMoss": "Forest Mist",
+    "shellStone": "Stone Gray",
+    "shellPineDark": "Pine Ink",
+    "shellWalnut": "Walnut Dark",
+    "shellCustom": "Custom color",
     "feltTheme": "Table felt",
     "feltPine": "Pine Green",
     "feltLinen": "Warm Linen",
@@ -306,6 +314,14 @@ const messages = {
     "dealJumpLabel": "跳至編號局 #",
     "dealJumpBtn": "前往",
     "appearance": "外觀設定",
+    "shellTheme": "背景與功能區護眼配色",
+    "shellWarm": "暖米白",
+    "shellParchment": "柔暖羊皮紙",
+    "shellMoss": "森霧淺綠",
+    "shellStone": "霧石淺灰",
+    "shellPineDark": "松林深墨",
+    "shellWalnut": "胡桃暗木",
+    "shellCustom": "自訂色票",
     "feltTheme": "牌桌絨布",
     "feltPine": "深松綠",
     "feltLinen": "暖麻米",
@@ -495,6 +511,14 @@ const messages = {
     "dealJumpLabel": "跳至编号局 #",
     "dealJumpBtn": "前往",
     "appearance": "外观设置",
+    "shellTheme": "背景与功能区护眼配色",
+    "shellWarm": "暖米白",
+    "shellParchment": "柔暖羊皮纸",
+    "shellMoss": "森雾浅绿",
+    "shellStone": "雾石浅灰",
+    "shellPineDark": "松林深墨",
+    "shellWalnut": "胡桃暗木",
+    "shellCustom": "自定义色板",
     "feltTheme": "牌桌绒布",
     "feltPine": "深松绿",
     "feltLinen": "暖麻米",
@@ -572,6 +596,7 @@ const messages = {
 
 const EXTRA_LOCALES = {
   ja: {
+    shellTheme: "背景・パネルの目に優しい配色", shellWarm: "ウォームクリーム", shellParchment: "ソフトパーチメント", shellMoss: "フォレストミスト", shellStone: "ストーングレー", shellPineDark: "パインインク", shellWalnut: "ウォールナット暗木", shellCustom: "カスタム色",
     name: "日本語", appTitle: "トライピークス", language: "言語", auto: "自動検出", help: "ヘルプ", close: "閉じる",
     download: "オフライン HTML を保存", browserUpdates: "ページを開くと自動で更新を確認します。",
     updates: "更新するには「更新を確認してインストール」を押してください。",
@@ -595,6 +620,7 @@ const EXTRA_LOCALES = {
     installApple: "Safari で共有 → ホーム画面に追加。", installAndroid: "Chrome の ⋮ からインストールまたはホーム画面に追加。"
   },
   ko: {
+    shellTheme: "배경 및 패널 눈 보호 색상", shellWarm: "웜 크림", shellParchment: "소프트 양피지", shellMoss: "포레스트 미스트", shellStone: "스톤 그레이", shellPineDark: "파인 잉크", shellWalnut: "월넛 다크", shellCustom: "사용자 지정 색상",
     name: "한국어", appTitle: "트라이픽스 솔리테어", language: "언어", auto: "자동 감지", help: "도움말", close: "닫기",
     download: "오프라인 HTML 저장", browserUpdates: "페이지를 열 때 자동으로 업데이트를 확인합니다.",
     updates: "업데이트하려면 “업데이트 확인 및 설치”를 누르세요.",
@@ -616,6 +642,7 @@ const EXTRA_LOCALES = {
     installApple: "Safari에서 공유 → 홈 화면에 추가.", installAndroid: "Chrome ⋮ 메뉴에서 설치 또는 홈 화면에 추가."
   },
   es: {
+    shellTheme: "Tono suave para fondo y paneles", shellWarm: "Crema cálido", shellParchment: "Pergamino suave", shellMoss: "Niebla bosque", shellStone: "Gris piedra", shellPineDark: "Tinta pino", shellWalnut: "Nogal oscuro", shellCustom: "Color personalizado",
     name: "Español", appTitle: "Solitario TriPeaks", language: "Idioma", auto: "Automático", help: "Ayuda", close: "Cerrar",
     download: "Descargar HTML sin conexión", feedbackLink: "Informar problema / idea / sugerencia",
     modeDaily: "Diario", modeDeal: "Partida #{n}", modePuzzle: "Puzle", share: "Compartir",
@@ -626,6 +653,7 @@ const EXTRA_LOCALES = {
     moreApps: "Otras apps de TaiOne ↗", fixedVersion: "Este archivo HTML nunca se actualiza solo.", downloadHelp: "Guarda esta versión como HTML sin conexión."
   },
   pt: {
+    shellTheme: "Tom confortável de fundo e painéis", shellWarm: "Creme quente", shellParchment: "Pergaminho suave", shellMoss: "Névoa floresta", shellStone: "Cinza pedra", shellPineDark: "Tinta pinho", shellWalnut: "Nogueira escura", shellCustom: "Cor personalizada",
     name: "Português", appTitle: "Paciência TriPeaks", language: "Idioma", auto: "Automático", help: "Ajuda", close: "Fechar",
     download: "Baixar HTML offline", feedbackLink: "Relatar problema / ideia / pedido",
     modeDaily: "Diário", modeDeal: "Jogo #{n}", modePuzzle: "Desafio", share: "Compartilhar",
@@ -636,6 +664,7 @@ const EXTRA_LOCALES = {
     moreApps: "Outros apps de TaiOne ↗", fixedVersion: "Este arquivo HTML nunca se atualiza sozinho.", downloadHelp: "Salva esta versão como HTML offline."
   },
   fr: {
+    shellTheme: "Teinte douce fond et panneaux", shellWarm: "Crème chaude", shellParchment: "Parchemin doux", shellMoss: "Brume forêt", shellStone: "Gris pierre", shellPineDark: "Encre pin", shellWalnut: "Noyer sombre", shellCustom: "Couleur personnalisée",
     name: "Français", appTitle: "TriPeaks Solitaire", language: "Langue", auto: "Automatique", help: "Aide", close: "Fermer",
     download: "Télécharger HTML hors ligne", feedbackLink: "Signaler un bug / idée / souhait",
     modeDaily: "Défi du jour", modeDeal: "Partie #{n}", modePuzzle: "Casse-tête", share: "Partager",
@@ -646,6 +675,7 @@ const EXTRA_LOCALES = {
     moreApps: "Autres apps de TaiOne ↗", fixedVersion: "Ce fichier HTML ne se met jamais à jour seul.", downloadHelp: "Enregistre cette version en HTML hors ligne."
   },
   de: {
+    shellTheme: "Augenschonender Hintergrund & Panels", shellWarm: "Warmcreme", shellParchment: "Sanftes Pergament", shellMoss: "Waldnebel", shellStone: "Steingrau", shellPineDark: "Kieferntinte", shellWalnut: "Dunkelwalnuss", shellCustom: "Eigene Farbe",
     name: "Deutsch", appTitle: "TriPeaks-Solitär", language: "Sprache", auto: "Automatisch", help: "Hilfe", close: "Schließen",
     download: "Offline-HTML laden", feedbackLink: "Problem / Idee / Wunsch melden",
     modeDaily: "Täglich", modeDeal: "Spiel #{n}", modePuzzle: "Rätsel", share: "Teilen",
@@ -656,6 +686,7 @@ const EXTRA_LOCALES = {
     moreApps: "Weitere Apps von TaiOne ↗", fixedVersion: "Diese HTML-Datei aktualisiert sich nie selbst.", downloadHelp: "Speichert diese Version als Offline-HTML."
   },
   it: {
+    shellTheme: "Tinta riposante sfondo e pannelli", shellWarm: "Crema caldo", shellParchment: "Pergamena morbida", shellMoss: "Nebbia bosco", shellStone: "Grigio pietra", shellPineDark: "Inchiostro pino", shellWalnut: "Noce scuro", shellCustom: "Colore personalizzato",
     name: "Italiano", appTitle: "Solitario TriPeaks", language: "Lingua", auto: "Automatico", help: "Guida", close: "Chiudi",
     download: "Scarica HTML offline", feedbackLink: "Segnala problema / idea / richiesta",
     modeDaily: "Sfida del giorno", modeDeal: "Mano #{n}", modePuzzle: "Puzzle", share: "Condividi",
@@ -666,6 +697,7 @@ const EXTRA_LOCALES = {
     moreApps: "Altre app di TaiOne ↗", fixedVersion: "Questo file HTML non si aggiorna mai da solo.", downloadHelp: "Salva questa versione come HTML offline."
   },
   ru: {
+    shellTheme: "Мягкая палитра фона и панелей", shellWarm: "Тёплый крем", shellParchment: "Мягкий пергамент", shellMoss: "Лесной туман", shellStone: "Каменно-серый", shellPineDark: "Хвойная тьма", shellWalnut: "Тёмный орех", shellCustom: "Свой цвет",
     name: "Русский", appTitle: "Три пика (пасьянс)", language: "Язык", auto: "Авто", help: "Справка", close: "Закрыть",
     download: "Скачать HTML офлайн", feedbackLink: "Сообщить об ошибке / идее",
     modeDaily: "Ежедневная", modeDeal: "Расклад #{n}", modePuzzle: "Задачи", share: "Поделиться",
@@ -676,6 +708,7 @@ const EXTRA_LOCALES = {
     moreApps: "Другие приложения TaiOne ↗", fixedVersion: "Этот HTML-файл никогда не обновляется сам.", downloadHelp: "Сохраняет текущую версию как офлайн-HTML."
   },
   tr: {
+    shellTheme: "Göz dostu arka plan ve panel tonu", shellWarm: "Sıcak Krem", shellParchment: "Yumuşak Parşömen", shellMoss: "Orman Sisi", shellStone: "Taş Grisi", shellPineDark: "Çam Mürekkebi", shellWalnut: "Koyu Ceviz", shellCustom: "Özel renk",
     name: "Türkçe", appTitle: "Üç Tepe Solitaire", language: "Dil", auto: "Otomatik", help: "Yardım", close: "Kapat",
     download: "Çevrimdışı HTML indir", feedbackLink: "Sorun / fikir / öneri bildir",
     modeDaily: "Günlük", modeDeal: "El #{n}", modePuzzle: "Bulmaca", share: "Paylaş",
@@ -686,6 +719,7 @@ const EXTRA_LOCALES = {
     moreApps: "TaiOne'un diğer uygulamaları ↗", fixedVersion: "Bu HTML dosyası kendi kendini güncellemez.", downloadHelp: "Geçerli sürümü çevrimdışı HTML olarak kaydeder."
   },
   ar: {
+    shellTheme: "تدرج مريح للخلفية واللوحات", shellWarm: "كريمي دافئ", shellParchment: "رق ناعم", shellMoss: "ضباب الغابة", shellStone: "رمادي حجري", shellPineDark: "حبر الصنوبر", shellWalnut: "جوز داكن", shellCustom: "لون مخصص",
     name: "العربية", appTitle: "سوليتير القمم الثلاث", language: "اللغة", auto: "تلقائي", help: "مساعدة", close: "إغلاق",
     download: "تنزيل HTML دون اتصال", feedbackLink: "إبلاغ عن مشكلة / فكرة / اقتراح",
     modeDaily: "اليومي", modeDeal: "صفقة #{n}", modePuzzle: "لغز", share: "مشاركة",
@@ -696,6 +730,7 @@ const EXTRA_LOCALES = {
     moreApps: "تطبيقات TaiOne الأخرى ↗", fixedVersion: "ملف HTML هذا لا يتم تحديثه تلقائياً أبداً.", downloadHelp: "احفظ الإصدار الحالي كملف HTML يعمل دون اتصال."
   },
   hi: {
+    shellTheme: "आँखों के लिए आरामदेह पृष्ठभूमि रंग", shellWarm: "वॉर्म क्रीम", shellParchment: "सॉफ़्ट पार्चमेंट", shellMoss: "फ़ॉरेस्ट मिस्ट", shellStone: "स्टोन ग्रे", shellPineDark: "पाइन इंक", shellWalnut: "डार्क वॉलनट", shellCustom: "कस्टम रंग",
     name: "हिन्दी", appTitle: "ट्राईपीक्स सॉलिटेयर", language: "भाषा", auto: "स्वचालित", help: "सहायता", close: "बंद करें",
     download: "ऑफ़लाइन HTML डाउनलोड", feedbackLink: "समस्या / सुझाव / विचार भेजें",
     modeDaily: "दैनिक", modeDeal: "डील #{n}", modePuzzle: "पहेली", share: "साझा करें",
@@ -706,6 +741,7 @@ const EXTRA_LOCALES = {
     moreApps: "TaiOne के अन्य ऐप ↗", fixedVersion: "यह HTML फ़ाइल अपने-आप अपडेट नहीं होती।", downloadHelp: "वर्तमान संस्करण को ऑफ़लाइन HTML के रूप में सहेजें।"
   },
   bn: {
+    shellTheme: "চোখ-আরামদায়ক পটভূমি ও প্যানেল রং", shellWarm: "ওয়ার্ম ক্রিম", shellParchment: "সফট পার্চমেন্ট", shellMoss: "ফরেস্ট মিস্ট", shellStone: "স্টোন গ্রে", shellPineDark: "পাইন ইঙ্ক", shellWalnut: "ডার্ক ওয়ালনাট", shellCustom: "কাস্টম রং",
     name: "বাংলা", appTitle: "ট্রাইপিকস সলিটায়ার", language: "ভাষা", auto: "স্বয়ংক্রিয়", help: "সহায়তা", close: "বন্ধ করুন",
     download: "অফলাইন HTML ডাউনলোড", feedbackLink: "সমস্যা / মতামত / প্রস্তাব",
     modeDaily: "দৈনিক", modeDeal: "ডিল #{n}", modePuzzle: "পাজল", share: "শেয়ার",
@@ -716,6 +752,7 @@ const EXTRA_LOCALES = {
     moreApps: "TaiOne-এর অন্যান্য অ্যাপ ↗", fixedVersion: "এই HTML ফাইলটি কখনো স্বয়ংক্রিয়ভাবে আপডেট হয় না।", downloadHelp: "বর্তমান সংস্করণটি অফলাইন HTML হিসেবে সংরক্ষণ করুন।"
   },
   id: {
+    shellTheme: "Warna latar & panel ramah mata", shellWarm: "Krem Hangat", shellParchment: "Perkamen Lembut", shellMoss: "Kabut Hutan", shellStone: "Abu Batu", shellPineDark: "Tinta Pinus", shellWalnut: "Kenari Gelap", shellCustom: "Warna kustom",
     name: "Bahasa Indonesia", appTitle: "Solitaire TriPeaks", language: "Bahasa", auto: "Otomatis", help: "Bantuan", close: "Tutup",
     download: "Unduh HTML luring", feedbackLink: "Laporkan masalah / ide / saran",
     modeDaily: "Harian", modeDeal: "Kartu #{n}", modePuzzle: "Teka-teki", share: "Bagikan",
@@ -726,6 +763,7 @@ const EXTRA_LOCALES = {
     moreApps: "Aplikasi TaiOne lainnya ↗", fixedVersion: "Berkas HTML ini tidak pernah memperbarui sendiri.", downloadHelp: "Simpan versi saat ini sebagai berkas HTML luring."
   },
   vi: {
+    shellTheme: "Tông màu dịu mắt nền & bảng điều khiển", shellWarm: "Kem ấm", shellParchment: "Giấy da dịu", shellMoss: "Sương rừng", shellStone: "Xám đá", shellPineDark: "Mực thông", shellWalnut: "Óc chó tối", shellCustom: "Màu tùy chỉnh",
     name: "Tiếng Việt", appTitle: "Solitaire Ba Đỉnh", language: "Ngôn ngữ", auto: "Tự động", help: "Trợ giúp", close: "Đóng",
     download: "Tải HTML ngoại tuyến", feedbackLink: "Báo lỗi / góp ý / đề xuất",
     modeDaily: "Hằng ngày", modeDeal: "Ván #{n}", modePuzzle: "Câu đố", share: "Chia sẻ",
@@ -736,6 +774,7 @@ const EXTRA_LOCALES = {
     moreApps: "Ứng dụng khác của TaiOne ↗", fixedVersion: "Tệp HTML này không bao giờ tự cập nhật.", downloadHelp: "Lưu phiên bản hiện tại thành tệp HTML ngoại tuyến."
   },
   th: {
+    shellTheme: "โทนสีพื้นหลังและแผงถนอมสายตา", shellWarm: "ครีมอุ่น", shellParchment: "กระดาษไขนุ่ม", shellMoss: "หมอกป่า", shellStone: "เทาหิน", shellPineDark: "หมึกสน", shellWalnut: "วอลนัตเข้ม", shellCustom: "สีกำหนดเอง",
     name: "ไทย", appTitle: "โซลิแทร์สามยอด", language: "ภาษา", auto: "อัตโนมัติ", help: "วิธีใช้", close: "ปิด",
     download: "ดาวน์โหลด HTML ออฟไลน์", feedbackLink: "แจ้งปัญหา / เสนอแนะ / ไอเดีย",
     modeDaily: "รายวัน", modeDeal: "เกม #{n}", modePuzzle: "ปริศนา", share: "แชร์",

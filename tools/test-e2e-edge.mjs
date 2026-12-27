@@ -104,6 +104,7 @@ async function openTab(targetUrl) {
   await c.send('Runtime.enable');
   await c.send('Page.enable');
   await c.send('Network.enable');
+  try { await c.send('Browser.setDownloadBehavior', { behavior: 'deny' }); } catch { /* ignore */ }
   return { client: c, id: info.id };
 }
 
@@ -146,9 +147,26 @@ try {
       feedbackHref: document.getElementById('feedbackLink')?.getAttribute('href'),
       tableTop: Math.round(tbl?.top || 999),
       topbarRightOfTable: Boolean(tbl && topbar && topbar.left >= tbl.right - 2),
-      desktopCardW: Math.round(card0?.width || 0)
+      desktopCardW: Math.round(card0?.width || 0),
+      langInHeader: Boolean(document.querySelector('header #language')),
+      langInHelp: Boolean(document.querySelector('#helpDialog #language')),
+      helpFirstDialog: document.querySelector('dialog')?.id === 'helpDialog',
+      swatchesCount: document.querySelectorAll('#helpShellSwatches .shell-swatch').length
     };
   })()`);
+  assert.equal(dInfo.langInHeader, false, 'R100: #language must not stay in header!');
+  assert.equal(dInfo.langInHelp, true, 'R100: #language must live inside #helpDialog!');
+  assert.equal(dInfo.helpFirstDialog, true, 'R168: #helpDialog must be first <dialog>!');
+  assert.equal(dInfo.swatchesCount, 6, 'R163: 6 eye-care swatches required!');
+  const darkTone = await desk.client.eval(`(() => {
+    document.getElementById('helpDialog').showModal();
+    document.querySelector('#helpShellSwatches [data-swatch="pineDark"]').click();
+    const tone = document.documentElement.dataset.themeTone;
+    document.querySelector('#helpShellSwatches [data-swatch="warm"]').click();
+    document.getElementById('helpDialog').close();
+    return tone;
+  })()`);
+  assert.equal(darkTone, 'dark', 'R163: pineDark must set data-theme-tone=dark!');
   assert.equal(dInfo.lang, 'zh-TW');
   assert.match(dInfo.version, /^v\d{3,} by TaiOne$/);
   assert.equal(dInfo.overflow, false, 'Desktop horizontal overflow!');
